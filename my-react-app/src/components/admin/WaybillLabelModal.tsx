@@ -1,8 +1,14 @@
 import { QRCodeSVG } from 'qrcode.react'
 import type { Shipment } from '../../types'
 
+type WaybillShipment = Pick<
+  Shipment,
+  'waybill' | 'carrier' | 'mode' | 'origin' | 'destination' | 'weightKg' | 'packageCount'
+> &
+  Partial<Pick<Shipment, 'clientReference' | 'clientName' | 'declaredValue' | 'rate' | 'vehicleId'>>
+
 interface WaybillLabelModalProps {
-  shipment: Shipment | null
+  shipment: WaybillShipment | null
   isOpen: boolean
   onClose: () => void
 }
@@ -58,7 +64,7 @@ export function WaybillLabelModal({ shipment, isOpen, onClose }: WaybillLabelMod
                 {shipment.waybill}
               </div>
               <div style={{ fontSize: '0.8rem', color: '#475569', marginTop: '4px' }}>
-                Client Ref: <strong>{shipment.clientReference || 'N/A'}</strong> • Consignee: <strong>{shipment.clientName}</strong>
+                Client Ref: <strong>{shipment.clientReference || 'N/A'}</strong> • Consignee: <strong>{shipment.clientName || 'N/A'}</strong>
               </div>
             </div>
 
@@ -103,11 +109,11 @@ export function WaybillLabelModal({ shipment, isOpen, onClose }: WaybillLabelMod
             </div>
             <div>
               <span style={{ fontSize: '0.65rem', color: '#64748b', display: 'block' }}>VALUE</span>
-              <strong>${shipment.declaredValue.toLocaleString()}</strong>
+              <strong>{shipment.declaredValue !== undefined ? `$${shipment.declaredValue.toLocaleString()}` : 'N/A'}</strong>
             </div>
             <div>
               <span style={{ fontSize: '0.65rem', color: '#64748b', display: 'block' }}>RATE</span>
-              <strong>${shipment.rate.toFixed(2)}</strong>
+              <strong>{shipment.rate !== undefined ? `$${shipment.rate.toFixed(2)}` : 'N/A'}</strong>
             </div>
           </div>
 

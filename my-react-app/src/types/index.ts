@@ -127,6 +127,7 @@ export type TrackingShipment = Pick<
       | 'vehicleId'
       | 'serviceTier'
       | 'cargoType'
+      | 'routePolyline'
     >
   >
 
