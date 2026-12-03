@@ -292,7 +292,7 @@ function PublicLayout() {
             <h4>Enterprise & Support</h4>
             <ul>
               <li><a href="mailto:info@globallprimelogistics.com" style={{ color: '#38bdf8', fontWeight: 600 }}>info@globallprimelogistics.com</a></li>
-              <li><a href="https://wa.me/16402231869" target="_blank" rel="noopener noreferrer" style={{ color: '#22c55e', fontWeight: 600 }}>WhatsApp: +1 (640) 223-1869</a></li>
+              <li><a href="https://wa.me/6814920982" target="_blank" rel="noopener noreferrer" style={{ color: '#22c55e', fontWeight: 600 }}>WhatsApp: 6814920982</a></li>
               <li><Link to="/contact">Operations Desk</Link></li>
               <li><Link to="/about">Custom Routing</Link></li>
               <li><Link to="/policies">Cargo Protection</Link></li>
@@ -2508,14 +2508,14 @@ function ContactPage() {
               <strong>info@globallprimelogistics.com</strong>
             </a>
             <a
-              href="https://wa.me/16402231869"
+              href="https://wa.me/6814920982"
               target="_blank"
               rel="noopener noreferrer"
               className="support-channel"
               style={{ borderLeft: '3px solid #22c55e' }}
             >
               <span>WhatsApp Support (24/7)</span>
-              <strong style={{ color: '#16a34a' }}>+1 (640) 223-1869</strong>
+              <strong style={{ color: '#16a34a' }}>6814920982</strong>
             </a>
             <a href="tel:+14155550182" className="support-channel">
               <span>Call dispatch</span>
@@ -2732,7 +2732,10 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     e.preventDefault()
     const cleanEmail = email.trim().toLowerCase()
 
-    if (cleanEmail === 'info@globallprimelogistics.com' && password === '675Amiri$$') {
+    const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'info@globallprimelogistics.com'
+    const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || '675Amiri$$'
+
+    if (cleanEmail === adminEmail.toLowerCase() && password === adminPassword) {
       sessionStorage.setItem('gpl_admin_auth', 'true')
       localStorage.setItem('gpl_admin_auth', 'true')
       navigate('/admin')
@@ -3133,7 +3136,7 @@ function CreateShipmentPage() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', maxWidth: '420px', margin: '1.25rem auto 0' }}>
             <a
-              href={`https://wa.me/16402231869?text=${encodeURIComponent(
+              href={`https://wa.me/6814920982?text=${encodeURIComponent(
                 `Hello Global Prime Logistics Support, I just created consignment ${createdWaybill}. Please confirm dispatch status.`
               )}`}
               target="_blank"
@@ -3141,7 +3144,7 @@ function CreateShipmentPage() {
               className="button"
               style={{ background: '#16a34a', color: '#ffffff', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
-              💬 WhatsApp Support: +1 (640) 223-1869
+              💬 WhatsApp Support: 6814920982
             </a>
             <a
               href={`mailto:info@globallprimelogistics.com?subject=${encodeURIComponent(

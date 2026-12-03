@@ -1666,7 +1666,7 @@ export function AdminCreateShipment() {
                           fontWeight: 600,
                         }}
                       >
-                        <span>💬 Share via WhatsApp (+1 (640) 223-1869)</span>
+                        <span>💬 Share via WhatsApp (6814920982)</span>
                         <span style={{ fontSize: '0.7rem', opacity: 0.85 }}>Direct Chat ↗</span>
                       </a>
                     </div>

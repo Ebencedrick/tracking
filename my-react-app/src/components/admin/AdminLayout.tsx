@@ -20,8 +20,8 @@ import {
 } from 'lucide-react'
 
 const siteLogo = '/brand-logo.jfif'
-const ADMIN_BUSINESS_EMAIL = 'info@globallprimelogistics.com'
-const ADMIN_PASSWORD = '675Amiri$$'
+const ADMIN_BUSINESS_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'info@globallprimelogistics.com'
+const ADMIN_PASSWORD = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || '675Amiri$$'
 
 export function AdminLayout() {
   const navigate = useNavigate()

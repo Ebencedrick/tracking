@@ -330,7 +330,7 @@ export function LiveSupportChat() {
 
           {/* Direct WhatsApp Quick Contact Bar */}
           <a
-            href="https://wa.me/16402231869"
+            href="https://wa.me/6814920982"
             target="_blank"
             rel="noopener noreferrer"
             style={{
@@ -347,7 +347,7 @@ export function LiveSupportChat() {
               borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
             }}
           >
-            <span>💬 Direct WhatsApp Support: +1 (640) 223-1869</span>
+            <span>💬 Direct WhatsApp Support: 6814920982</span>
             <span style={{ fontSize: '0.68rem', opacity: 0.85 }}>Chat ↗</span>
           </a>
 

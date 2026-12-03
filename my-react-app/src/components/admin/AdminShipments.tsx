@@ -598,7 +598,7 @@ export function AdminShipments() {
                     fontWeight: 600,
                   }}
                 >
-                  <span>💬 WhatsApp (+1 (640) 223-1869)</span>
+                  <span>💬 WhatsApp (6814920982)</span>
                   <span style={{ fontSize: '0.72rem', opacity: 0.85 }}>Direct Chat ↗</span>
                 </a>
               </div>

@@ -216,7 +216,7 @@ export function generateConsignmentEmailHtml(shipment: ConsignmentEmailPayload, 
                   <a href="mailto:${BUSINESS_EMAIL}" style="color: #0284c7; text-decoration: none;">${BUSINESS_EMAIL}</a>
                 </p>
                 <p style="margin: 0; font-size: 13px; color: #16a34a;">
-                  WhatsApp: <a href="https://wa.me/16402231869" style="color: #16a34a; text-decoration: none; font-weight: 600;">+1 (640) 223-1869</a>
+                  WhatsApp: <a href="https://wa.me/6814920982" style="color: #16a34a; text-decoration: none; font-weight: 600;">6814920982</a>
                 </p>
                 <p style="margin: 2px 0 0 0; font-size: 12px; color: #64748b;">
                   <a href="${APP_BASE_URL}" style="color: #64748b; text-decoration: underline;">${APP_BASE_URL}</a>
@@ -302,7 +302,7 @@ Best regards,
 
 ${BUSINESS_NAME} Customer Support Team
 ${BUSINESS_EMAIL}
-WhatsApp: +1 (640) 223-1869
+WhatsApp: 6814920982
 ${APP_BASE_URL}
 `
 }
@@ -536,7 +536,7 @@ export function buildWhatsAppShareUrl(shipment: ConsignmentEmailPayload, trackin
     `Estimated Arrival (ETA): ${shipment.eta || 'In Transit'}\n\n` +
     `Track Live Consignment (GPS Telemetry):\n${trackingUrl}\n\n` +
     `Operations Email: ${BUSINESS_EMAIL}\n` +
-    `WhatsApp Support Desk: +1 (640) 223-1869`
+    `WhatsApp Support Desk: 6814920982`
   return `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`
 }
 
