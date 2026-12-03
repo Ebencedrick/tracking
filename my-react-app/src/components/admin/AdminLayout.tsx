@@ -1,12 +1,43 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useShipments } from '../../context/ShipmentContext'
+import {
+  LayoutDashboard,
+  MapPin,
+  Package,
+  CreditCard,
+  Mail,
+  MessageSquare,
+  Truck,
+  Settings,
+  LogOut,
+  ExternalLink,
+  Radio,
+  X,
+  Menu,
+  Send,
+  CheckCircle2,
+} from 'lucide-react'
 
 const siteLogo = '/brand-logo.jfif'
+const ADMIN_BUSINESS_EMAIL = 'info@globallprimelogistics.com'
+const ADMIN_PASSWORD = '675Amiri$$'
 
 export function AdminLayout() {
   const navigate = useNavigate()
   const { addAuditLog } = useShipments()
+
+  // Authentication State
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false
+    return sessionStorage.getItem('gpl_admin_auth') === 'true' || localStorage.getItem('gpl_admin_auth') === 'true'
+  })
+
+  const [authEmail, setAuthEmail] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [authLoading, setAuthLoading] = useState(false)
 
   // Mobile Menu State
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -22,6 +53,30 @@ export function AdminLayout() {
   // Live Radar Modal
   const [isRadarModalOpen, setIsRadarModalOpen] = useState(false)
 
+  const handleAdminLogin = (e: React.FormEvent) => {
+    e.preventDefault()
+    setAuthLoading(true)
+    setAuthError('')
+
+    const cleanEmail = authEmail.trim().toLowerCase()
+    if (cleanEmail === ADMIN_BUSINESS_EMAIL.toLowerCase() && authPassword === ADMIN_PASSWORD) {
+      sessionStorage.setItem('gpl_admin_auth', 'true')
+      localStorage.setItem('gpl_admin_auth', 'true')
+      setIsAuthenticated(true)
+      addAuditLog('ADMIN_LOGIN', 'SECURITY', `Dispatch operator authenticated with master credentials (${cleanEmail})`, 'info')
+    } else {
+      setAuthError('Access Denied: Invalid operator credentials. Please provide the authorized business email and password.')
+    }
+    setAuthLoading(false)
+  }
+
+  const handleSignOut = () => {
+    sessionStorage.removeItem('gpl_admin_auth')
+    localStorage.removeItem('gpl_admin_auth')
+    setIsAuthenticated(false)
+    addAuditLog('ADMIN_LOGOUT', 'SECURITY', 'Operator signed out of terminal session', 'info')
+  }
+
   const handleSendBroadcast = (e: React.FormEvent) => {
     e.preventDefault()
     addAuditLog('BROADCAST_NOTICE', 'TELEMETRY', `${broadcastTitle}: ${broadcastMessage}`, 'info')
@@ -33,18 +88,220 @@ export function AdminLayout() {
   }
 
   const navItems = [
-    { to: '/admin', label: 'Dashboard', icon: '⊞', end: true },
-    { to: '/admin/tracking', label: 'Live Tracking', icon: '📍' },
-    { to: '/admin/shipments', label: 'Shipments & Bookings', icon: '📦' },
-    { to: '/admin/rates', label: 'Pricing & Tariffs', icon: '💳' },
-    { to: '/admin/inquiries', label: 'Emails & Inquiries', icon: '✉️' },
-    { to: '/admin/chats', label: 'Live Support Chats', icon: '💬' },
-    { to: '/admin/carriers', label: 'Fleet & Drivers', icon: '🪪' },
-    { to: '/admin/users', label: 'System Settings', icon: '⚙️' },
+    { to: '/admin', label: 'Dashboard', icon: <LayoutDashboard size={15} strokeWidth={1.5} />, end: true },
+    { to: '/admin/tracking', label: 'Live Tracking', icon: <MapPin size={15} strokeWidth={1.5} /> },
+    { to: '/admin/shipments', label: 'Shipments & Bookings', icon: <Package size={15} strokeWidth={1.5} /> },
+    { to: '/admin/rates', label: 'Pricing & Tariffs', icon: <CreditCard size={15} strokeWidth={1.5} /> },
+    { to: '/admin/inquiries', label: 'Emails & Inquiries', icon: <Mail size={15} strokeWidth={1.5} /> },
+    { to: '/admin/chats', label: 'Live Support Chats', icon: <MessageSquare size={15} strokeWidth={1.5} /> },
+    { to: '/admin/carriers', label: 'Fleet & Drivers', icon: <Truck size={15} strokeWidth={1.5} /> },
+    { to: '/admin/users', label: 'System Settings', icon: <Settings size={15} strokeWidth={1.5} /> },
   ]
 
   const closeMobileMenu = () => {
     setIsMobileMenuOpen(false)
+  }
+
+  // Render High-Security Login Screen if not authenticated
+  if (!isAuthenticated) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          background: 'linear-gradient(135deg, #070d19 0%, #0a182d 50%, #0d213f 100%)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '24px 16px',
+          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '430px',
+            background: 'rgba(15, 23, 42, 0.88)',
+            backdropFilter: 'blur(20px)',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            borderRadius: '16px',
+            boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.6)',
+            padding: '2.5rem 2rem',
+            color: '#ffffff',
+          }}
+        >
+          {/* Brand Header */}
+          <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '54px',
+                height: '54px',
+                borderRadius: '14px',
+                background: '#0284c7',
+                marginBottom: '1rem',
+                overflow: 'hidden',
+                boxShadow: '0 0 25px rgba(2, 132, 199, 0.45)',
+              }}
+            >
+              <img src={siteLogo} alt="Global Prime Logistics" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            </div>
+            <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '0 0 6px 0', letterSpacing: '-0.02em', color: '#f8fafc' }}>
+              Operations Command Terminal
+            </h1>
+            <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: 0 }}>
+              Global Prime Logistics Dispatch Authorization
+            </p>
+          </div>
+
+          {authError && (
+            <div
+              style={{
+                background: 'rgba(239, 68, 68, 0.14)',
+                border: '1px solid rgba(239, 68, 68, 0.45)',
+                borderRadius: '8px',
+                padding: '10px 14px',
+                marginBottom: '1.25rem',
+                fontSize: '0.8rem',
+                color: '#fca5a5',
+                lineHeight: 1.45,
+              }}
+            >
+              ⚠️ {authError}
+            </div>
+          )}
+
+          <form onSubmit={handleAdminLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+            <div>
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: '#94a3b8',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px',
+                  marginBottom: '6px',
+                }}
+              >
+                Business Email Address
+              </label>
+              <input
+                type="email"
+                required
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                placeholder="info@globallprimelogistics.com"
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '12px 14px',
+                  borderRadius: '9px',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  color: '#ffffff',
+                  fontSize: '0.88rem',
+                  outline: 'none',
+                }}
+              />
+            </div>
+
+            <div>
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: '#94a3b8',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px',
+                  marginBottom: '6px',
+                }}
+              >
+                Security Password
+              </label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '12px 50px 12px 14px',
+                    borderRadius: '9px',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(255, 255, 255, 0.15)',
+                    color: '#ffffff',
+                    fontSize: '0.88rem',
+                    outline: 'none',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: 'absolute',
+                    right: '12px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    color: '#38bdf8',
+                    cursor: 'pointer',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={authLoading}
+              style={{
+                marginTop: '0.5rem',
+                width: '100%',
+                padding: '13px',
+                borderRadius: '9px',
+                background: '#0284c7',
+                border: 'none',
+                color: '#ffffff',
+                fontWeight: 700,
+                fontSize: '0.9rem',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                boxShadow: '0 4px 16px rgba(2, 132, 199, 0.4)',
+              }}
+            >
+              <span>Authenticate & Open Console</span>
+              <span>→</span>
+            </button>
+          </form>
+
+          <div
+            style={{
+              textAlign: 'center',
+              marginTop: '1.75rem',
+              paddingTop: '1.25rem',
+              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+            }}
+          >
+            <Link to="/" style={{ color: '#38bdf8', fontSize: '0.8rem', textDecoration: 'none' }}>
+              ← Return to Public Tracking Portal
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -58,7 +315,7 @@ export function AdminLayout() {
           aria-label="Toggle Navigation Menu"
           aria-expanded={isMobileMenuOpen}
         >
-          {isMobileMenuOpen ? '✕' : '☰'}
+          {isMobileMenuOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
         </button>
 
         <div className="cmd-mobile-brand">
@@ -143,14 +400,22 @@ export function AdminLayout() {
         {/* Bottom Nav Links */}
         <div className="cmd-sidebar-footer">
           <Link to="/" className="cmd-nav-item" onClick={closeMobileMenu}>
-            <span className="cmd-nav-icon">↗</span>
+            <span className="cmd-nav-icon"><ExternalLink size={15} strokeWidth={1.5} /></span>
             <span>Public Web Portal</span>
           </Link>
 
-          <Link to="/login" className="cmd-nav-item sign-out" onClick={closeMobileMenu}>
-            <span className="cmd-nav-icon">🚪</span>
+          <button
+            type="button"
+            className="cmd-nav-item sign-out"
+            style={{ background: 'none', border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer' }}
+            onClick={() => {
+              closeMobileMenu()
+              handleSignOut()
+            }}
+          >
+            <span className="cmd-nav-icon"><LogOut size={15} strokeWidth={1.5} /></span>
             <span>Sign Out</span>
-          </Link>
+          </button>
         </div>
       </aside>
 
@@ -165,7 +430,6 @@ export function AdminLayout() {
         />
       </div>
 
-
       {/* Broadcast Notice Modal */}
       {isBroadcastModalOpen && (
         <div className="cmd-modal-overlay" onClick={() => setIsBroadcastModalOpen(false)}>
@@ -173,13 +437,14 @@ export function AdminLayout() {
             <div className="cmd-modal-header">
               <h3>Broadcast Operations Notice</h3>
               <button type="button" className="cmd-modal-close" onClick={() => setIsBroadcastModalOpen(false)}>
-                ✕
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
 
             {broadcastSuccess ? (
-              <div style={{ padding: '2rem', textAlign: 'center', color: '#10b981', fontWeight: 700 }}>
-                ✓ {broadcastSuccess}
+              <div style={{ padding: '2rem', textAlign: 'center', color: '#10b981', fontWeight: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                <CheckCircle2 size={18} strokeWidth={1.5} />
+                <span>{broadcastSuccess}</span>
               </div>
             ) : (
               <form onSubmit={handleSendBroadcast}>
@@ -213,8 +478,9 @@ export function AdminLayout() {
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="cmd-btn cmd-btn-navy">
-                    ✉ Transmit Broadcast
+                  <button type="submit" className="cmd-btn cmd-btn-navy" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <Send size={14} strokeWidth={1.5} />
+                    <span>Transmit Broadcast</span>
                   </button>
                 </div>
               </form>
@@ -230,21 +496,21 @@ export function AdminLayout() {
             <div className="cmd-modal-header">
               <h3>Global Satellite Telemetry Radar</h3>
               <button type="button" className="cmd-modal-close" onClick={() => setIsRadarModalOpen(false)}>
-                ✕
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
 
             <div
               style={{
                 height: '420px',
-                background: 'radial-gradient(circle at center, #111d38 0%, #080d1a 100%)',
+                background: 'radial-gradient(circle at center, #0a182d 0%, #040915 100%)',
                 borderRadius: '12px',
                 position: 'relative',
                 overflow: 'hidden',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                border: '1px solid #1e293b',
+                border: '1px solid rgba(0, 82, 180, 0.25)',
               }}
             >
               <div
@@ -252,32 +518,34 @@ export function AdminLayout() {
                   position: 'absolute',
                   inset: 0,
                   backgroundImage:
-                    'linear-gradient(rgba(0, 210, 255, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 210, 255, 0.08) 1px, transparent 1px)',
+                    'linear-gradient(rgba(0, 82, 180, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 82, 180, 0.12) 1px, transparent 1px)',
                   backgroundSize: '40px 40px',
                 }}
               />
 
-              <div style={{ position: 'absolute', left: '15%', top: '38%', color: '#38bdf8', fontWeight: 800, fontSize: '0.8rem' }}>
-                📍 ORD (Chicago)
+              <div style={{ position: 'absolute', left: '15%', top: '38%', color: '#38bdf8', fontWeight: 400, fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <MapPin size={12} strokeWidth={1.5} /> ORD (Chicago)
               </div>
-              <div style={{ position: 'absolute', left: '25%', top: '42%', color: '#38bdf8', fontWeight: 800, fontSize: '0.8rem' }}>
-                📍 JFK (New York)
+              <div style={{ position: 'absolute', left: '25%', top: '42%', color: '#38bdf8', fontWeight: 400, fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <MapPin size={12} strokeWidth={1.5} /> JFK (New York)
               </div>
-              <div style={{ position: 'absolute', left: '50%', top: '32%', color: '#38bdf8', fontWeight: 800, fontSize: '0.8rem' }}>
-                📍 LHR (London)
+              <div style={{ position: 'absolute', left: '50%', top: '32%', color: '#38bdf8', fontWeight: 400, fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <MapPin size={12} strokeWidth={1.5} /> LHR (London)
               </div>
-              <div style={{ position: 'absolute', left: '58%', top: '36%', color: '#38bdf8', fontWeight: 800, fontSize: '0.8rem' }}>
-                📍 FRA (Frankfurt)
+              <div style={{ position: 'absolute', left: '58%', top: '36%', color: '#38bdf8', fontWeight: 400, fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <MapPin size={12} strokeWidth={1.5} /> FRA (Frankfurt)
               </div>
-              <div style={{ position: 'absolute', left: '72%', top: '48%', color: '#38bdf8', fontWeight: 800, fontSize: '0.8rem' }}>
-                📍 DXB (Dubai)
+              <div style={{ position: 'absolute', left: '72%', top: '48%', color: '#38bdf8', fontWeight: 400, fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <MapPin size={12} strokeWidth={1.5} /> DXB (Dubai)
               </div>
 
-              <div style={{ color: '#ffffff', textAlign: 'center', zIndex: 10, background: 'rgba(15, 23, 42, 0.85)', padding: '1.25rem 2rem', borderRadius: '12px', border: '1px solid #38bdf8' }}>
-                <div style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>🛰️</div>
-                <strong style={{ fontSize: '1.1rem', display: 'block' }}>SpaceLink Satellite Telemetry Link Active</strong>
-                <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
-                  4,000ms continuous GPS vector triangulation across all active airways & maritime corridors.
+              <div style={{ color: '#ffffff', textAlign: 'center', zIndex: 10, background: 'rgba(10, 24, 45, 0.92)', padding: '1.25rem 2rem', borderRadius: '12px', border: '1px solid rgba(0, 82, 180, 0.35)' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.4rem', color: '#38bdf8' }}>
+                  <Radio size={24} strokeWidth={1.5} />
+                </div>
+                <strong style={{ fontSize: '1rem', display: 'block', fontWeight: 400 }}>SpaceLink Satellite Telemetry Link Active</strong>
+                <span style={{ fontSize: '0.78rem', color: '#8fa0ba', fontWeight: 300 }}>
+                  Continuous GPS vector triangulation across all active airways & maritime corridors.
                 </span>
               </div>
             </div>

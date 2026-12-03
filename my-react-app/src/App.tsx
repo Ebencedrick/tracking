@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, lazy, Suspense, type FormEvent } from 'react'
 import {
   BrowserRouter,
   Link,
@@ -9,28 +9,58 @@ import {
   useLocation,
   useSearchParams,
   useParams,
+  useNavigate,
 } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
+import {
+  Plane,
+  Ship,
+  Truck,
+  Package,
+  ShieldCheck,
+  Zap,
+  Globe,
+  Radio,
+  Search,
+  Calendar,
+  Printer,
+  MapPin,
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle,
+  CheckCircle2,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Phone,
+  Camera,
+  Check,
+  Sparkles,
+  Clock,
+  ArrowRight,
+  Lock,
+} from 'lucide-react'
 import { ShipmentProvider, useShipments } from './context/ShipmentContext'
-import type { ShippingMode, Shipment } from './types'
-import { ClientLiveMap } from './components/ClientLiveMap'
+import type { ShippingMode, Shipment, TrackingShipment } from './types'
 import { calculateRealtimeJourneyTelemetry } from './utils/mapApis'
 import { LiveSupportChat } from './components/LiveSupportChat'
 import { apiService } from './services/api'
 import { WaybillLabelModal } from './components/admin/WaybillLabelModal'
-import { AdminLayout } from './components/admin/AdminLayout'
-import { AdminDashboard } from './components/admin/AdminDashboard'
-import { AdminShipments } from './components/admin/AdminShipments'
-import { AdminDispatch } from './components/admin/AdminDispatch'
-import { AdminCarriers } from './components/admin/AdminCarriers'
-import { AdminRates } from './components/admin/AdminRates'
-import { AdminUsers } from './components/admin/AdminUsers'
-import { AdminTelemetry } from './components/admin/AdminTelemetry'
-import { AdminLogs } from './components/admin/AdminLogs'
-import { AdminInquiries } from './components/admin/AdminInquiries'
-import { AdminChats } from './components/admin/AdminChats'
-import { AdminLiveTracking } from './components/admin/AdminLiveTracking'
-import { AdminCreateShipment } from './components/admin/AdminCreateShipment'
+
+// Lazy-loaded heavy components for code splitting & minimal initial bundle
+const ClientLiveMap = lazy(() => import('./components/ClientLiveMap').then(m => ({ default: m.ClientLiveMap })))
+const AdminLayout = lazy(() => import('./components/admin/AdminLayout').then(m => ({ default: m.AdminLayout })))
+const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard').then(m => ({ default: m.AdminDashboard })))
+const AdminShipments = lazy(() => import('./components/admin/AdminShipments').then(m => ({ default: m.AdminShipments })))
+const AdminDispatch = lazy(() => import('./components/admin/AdminDispatch').then(m => ({ default: m.AdminDispatch })))
+const AdminCarriers = lazy(() => import('./components/admin/AdminCarriers').then(m => ({ default: m.AdminCarriers })))
+const AdminRates = lazy(() => import('./components/admin/AdminRates').then(m => ({ default: m.AdminRates })))
+const AdminUsers = lazy(() => import('./components/admin/AdminUsers').then(m => ({ default: m.AdminUsers })))
+const AdminTelemetry = lazy(() => import('./components/admin/AdminTelemetry').then(m => ({ default: m.AdminTelemetry })))
+const AdminLogs = lazy(() => import('./components/admin/AdminLogs').then(m => ({ default: m.AdminLogs })))
+const AdminInquiries = lazy(() => import('./components/admin/AdminInquiries').then(m => ({ default: m.AdminInquiries })))
+const AdminChats = lazy(() => import('./components/admin/AdminChats').then(m => ({ default: m.AdminChats })))
+const AdminLiveTracking = lazy(() => import('./components/admin/AdminLiveTracking').then(m => ({ default: m.AdminLiveTracking })))
+const AdminCreateShipment = lazy(() => import('./components/admin/AdminCreateShipment').then(m => ({ default: m.AdminCreateShipment })))
 
 const siteLogo = '/brand-logo.jfif'
 
@@ -69,6 +99,8 @@ const serviceCards = [
     features: ['Priority air network', 'Door-to-door coordination', 'Customs milestone updates'],
     link: '/ship?mode=air',
     tone: 'image-air',
+    image: '/images/air-freight.jpg',
+    tag: 'B777-F Air Express',
   },
   {
     mode: 'sea',
@@ -80,6 +112,8 @@ const serviceCards = [
     features: ['FCL and LCL options', 'Port-to-door coordination', 'Export documentation support'],
     link: '/ship?mode=sea',
     tone: 'image-ocean',
+    image: '/images/ocean-freight.jpg',
+    tag: 'Triple-E Maritime Lift',
   },
   {
     mode: 'land',
@@ -91,16 +125,18 @@ const serviceCards = [
     features: ['Scheduled linehaul', 'Temperature-control options', 'Regional delivery coordination'],
     link: '/ship?mode=land',
     tone: 'image-road',
+    image: '/images/fleet-truck.jpg',
+    tag: 'Expedited Linehaul Fleet',
   },
 ]
 
 function App() {
   return (
-    <ShipmentProvider>
-      <BrowserRouter>
+    <BrowserRouter>
+      <ShipmentProvider>
         <AppRoutes />
-      </BrowserRouter>
-    </ShipmentProvider>
+      </ShipmentProvider>
+    </BrowserRouter>
   )
 }
 
@@ -131,7 +167,14 @@ function AppRoutes() {
       </Route>
 
       {/* Admin Operations Console */}
-      <Route path="/admin" element={<AdminLayout />}>
+      <Route
+        path="/admin"
+        element={
+          <Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span className="loading-spinner" /></div>}>
+            <AdminLayout />
+          </Suspense>
+        }
+      >
         <Route index element={<AdminDashboard />} />
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="tracking" element={<AdminLiveTracking />} />
@@ -172,8 +215,8 @@ function PublicLayout() {
     <div className="site-shell">
       <header className="topbar">
         <div className="brand-wrap">
-          <Link to="/" className="brand-mark" aria-label="Northstar Freight home">
-            <img src={siteLogo} alt="Northstar Freight logo" className="brand-logo" />
+          <Link to="/" className="brand-mark" aria-label="Global Prime Logistics home">
+            <img src={siteLogo} alt="Global Prime Logistics logo" className="brand-logo" />
           </Link>
         </div>
 
@@ -228,7 +271,7 @@ function PublicLayout() {
         <div className="footer-grid section-block">
           <div>
             <div className="brand-mark footer-brand">
-              <img src={siteLogo} alt="Northstar Freight logo" className="brand-logo brand-logo-footer" />
+              <img src={siteLogo} alt="Global Prime Logistics logo" className="brand-logo brand-logo-footer" />
             </div>
             <p>
               Precision supply chain visibility, real-time asset tracking, and multi-modal freight coordination for global operations.
@@ -246,11 +289,12 @@ function PublicLayout() {
           </div>
 
           <div>
-            <h4>Enterprise</h4>
+            <h4>Enterprise & Support</h4>
             <ul>
-              <li><Link to="/about">Custom Routing</Link></li>
-              <li><Link to="/services">Cold-Chain</Link></li>
+              <li><a href="mailto:info@globallprimelogistics.com" style={{ color: '#38bdf8', fontWeight: 600 }}>info@globallprimelogistics.com</a></li>
+              <li><a href="https://wa.me/16402231869" target="_blank" rel="noopener noreferrer" style={{ color: '#22c55e', fontWeight: 600 }}>WhatsApp: +1 (640) 223-1869</a></li>
               <li><Link to="/contact">Operations Desk</Link></li>
+              <li><Link to="/about">Custom Routing</Link></li>
               <li><Link to="/policies">Cargo Protection</Link></li>
             </ul>
           </div>
@@ -266,7 +310,7 @@ function PublicLayout() {
         </div>
 
         <div className="footer-bottom section-block">
-          <span>© 2026 Northstar Freight</span>
+          <span>© 2026 Global Prime Logistics</span>
           <div>
             <Link to="/policies">Privacy Policy</Link>
             <Link to="/policies#terms">Terms</Link>
@@ -287,7 +331,7 @@ function DashboardLayout() {
     <div className="dashboard-shell">
       <aside className="dashboard-sidebar">
         <div className="dashboard-brand">
-          <img src={siteLogo} alt="Northstar Freight logo" className="brand-logo brand-logo-dashboard" />
+          <img src={siteLogo} alt="Global Prime Logistics logo" className="brand-logo brand-logo-dashboard" />
         </div>
 
         <nav className="dashboard-nav" aria-label="Dashboard navigation">
@@ -333,9 +377,36 @@ function DashboardLayout() {
   )
 }
 
+function useScrollReveal() {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const root = ref.current
+    if (!root) return
+    const elements = root.querySelectorAll('.reveal-on-scroll')
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      elements.forEach((el) => el.classList.add('is-revealed'))
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed')
+          }
+        })
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+    )
+    elements.forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
+  return ref
+}
+
 function HomePage() {
+  const revealRef = useScrollReveal()
   return (
-    <section className="section-block home-page">
+    <section ref={revealRef} className="section-block home-page">
       <div className="hero-panel">
         <div className="hero-copy">
           <p className="eyebrow">Global Dispatch Network</p>
@@ -355,7 +426,7 @@ function HomePage() {
 
           <form className="tracking-mini-box" action="/track" method="get">
             <div className="tracking-field">
-              <span className="field-icon">◎</span>
+              <Search className="field-icon" style={{ width: 16, height: 16, color: '#f37920', flexShrink: 0 }} />
               <input name="waybill" type="text" aria-label="Enter waybill number" placeholder="Waybill number (e.g. NTS-99420-CT4)" />
             </div>
             <button type="submit" className="button button-primary small-button">
@@ -363,10 +434,9 @@ function HomePage() {
             </button>
           </form>
         </div>
-
       </div>
 
-      <div className="partner-row" aria-label="Carrier partners">
+      <div className="partner-row reveal-on-scroll" aria-label="Carrier partners">
         {carrierLogos.map((carrier) => (
           <Link key={carrier.name} to={`/ship?carrier=${encodeURIComponent(carrier.booking)}`} className="carrier-pill">
             <img src={carrier.logo} alt={`${carrier.name} logo`} loading="eager" />
@@ -374,36 +444,46 @@ function HomePage() {
         ))}
       </div>
 
-      <div className="network-strip" aria-label="Network operations status">
+      <div className="network-strip reveal-on-scroll" aria-label="Network operations status">
         <div className="network-status">
           <span className="network-pulse" />
           <span>Dispatch network</span>
           <strong>Operational</strong>
         </div>
         <span className="network-detail">Global hubs <strong>ORD · FRA · LHR · DXB</strong></span>
-        <Link to="/contact" className="network-support">24/7 operations support <span aria-hidden="true">↗</span></Link>
+        <Link to="/contact" className="network-support">
+          24/7 operations support
+          <ArrowUpRight size={13} style={{ display: 'inline-block', verticalAlign: 'middle', marginLeft: 4 }} />
+        </Link>
       </div>
 
-      <section className="content-panel">
+      <section className="content-panel reveal-on-scroll">
         <div className="panel-header">
           <div>
             <p className="eyebrow">Transport modes & infrastructure</p>
             <h2>End-to-end freight modalities</h2>
           </div>
-          <Link to="/services" className="panel-link">
-            Explore Full Portfolio →
+          <Link to="/services" className="panel-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span>Explore Full Portfolio</span>
+            <ArrowRight size={14} />
           </Link>
         </div>
 
         <div className="service-grid">
-          {serviceCards.map((service) => (
-            <article key={service.title} className="info-card">
-              <div className={`service-image ${service.tone}`} aria-hidden="true" />
+          {serviceCards.map((service, idx) => (
+            <article key={service.title} className={`info-card reveal-on-scroll reveal-delay-${idx + 1}`}>
+              <div className={`service-image ${service.tone}`} aria-hidden="true">
+                <span className="modality-badge">
+                  {service.title.includes('Air') ? <Plane size={13} /> : service.title.includes('Ocean') ? <Ship size={13} /> : <Truck size={13} />}
+                  <span>{service.title.includes('Air') ? 'Air Freight' : service.title.includes('Ocean') ? 'Ocean Freight' : 'Ground Freight'}</span>
+                </span>
+              </div>
               <div className="service-copy">
                 <h3>{service.title}</h3>
                 <p>{service.text}</p>
                 <Link to={service.link} className="text-link">
-                  Book this service →
+                  <span>Book this service</span>
+                  <ArrowRight size={13} />
                 </Link>
               </div>
             </article>
@@ -411,7 +491,7 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="feature-split">
+      <section className="feature-split reveal-on-scroll">
         <div className="feature-copy">
           <p className="eyebrow">Precision tracking engine</p>
           <h2>Live waypoints with transparent milestone visibility.</h2>
@@ -421,11 +501,17 @@ function HomePage() {
 
           <div className="mini-feature-grid">
             <div>
-              <h3>Millisecond telemetry</h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
+                <Radio size={16} style={{ color: '#f37920' }} />
+                <h3 style={{ margin: 0 }}>Millisecond telemetry</h3>
+              </div>
               <p>Live coordinates interpolate across air, sea, and highway corridors.</p>
             </div>
             <div>
-              <h3>Automated notifications</h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
+                <Zap size={16} style={{ color: '#f37920' }} />
+                <h3 style={{ margin: 0 }}>Automated notifications</h3>
+              </div>
               <p>Dispatch and delay notices are generated instantly as routes evolve.</p>
             </div>
           </div>
@@ -443,7 +529,9 @@ function HomePage() {
         <div className="tracking-panel card">
           <div className="qr-header">
             <div className="qr-identity">
-              <span className="qr-ring">◉</span>
+              <span className="qr-ring">
+                <Package size={18} />
+              </span>
               <div>
                 <small>Sample shipment</small>
                 <strong>NTS-99420-CT4</strong>
@@ -456,7 +544,7 @@ function HomePage() {
             <div className="qr-scan-block">
               <div className="qr-box">
                 <QRCodeSVG
-                  value={`${window.location.origin}/track?waybill=NTS-99420-CT4`}
+                  value={`${typeof window !== 'undefined' ? window.location.origin : ''}/track?waybill=NTS-99420-CT4`}
                   size={120}
                   level="M"
                   title="Track waybill NTS-99420-CT4"
@@ -487,13 +575,14 @@ function HomePage() {
             </div>
           </div>
 
-          <Link to="/track?waybill=NTS-99420-CT4" className="button button-primary full-width">
-            View Shipment Status
+          <Link to="/track?waybill=NTS-99420-CT4" className="button button-primary full-width" style={{ gap: 8 }}>
+            <span>View Shipment Status</span>
+            <ArrowRight size={15} />
           </Link>
         </div>
       </section>
 
-      <section className="cta-banner">
+      <section className="cta-banner reveal-on-scroll">
         <div>
           <p className="eyebrow">Ready to dispatch?</p>
           <h2>Get a transparent rate and live tracking on day one.</h2>
@@ -602,7 +691,7 @@ function ShipPage() {
     <section className="section-block page-shell ship-page">
       <section className="ship-hero" aria-labelledby="ship-hero-title">
         <div className="ship-hero-copy">
-          <p className="eyebrow">Northstar shipment desk</p>
+          <p className="eyebrow">Global Prime Logistics shipment desk</p>
           <h1 id="ship-hero-title">Plan your next delivery.</h1>
           <p>Choose a route, add shipment details, and review your request in a few clear steps.</p>
         </div>
@@ -926,13 +1015,20 @@ function ShipPage() {
 
 function TrackPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { getShipment, updateShipment } = useShipments()
-  const requestedWaybill = (searchParams.get('waybill') || searchParams.get('q'))?.trim() ?? ''
+  const { getShipment } = useShipments()
+  const rawWaybill = (searchParams.get('waybill') || searchParams.get('q'))?.trim()
+  const requestedWaybill = rawWaybill !== undefined && rawWaybill !== '' ? rawWaybill : 'PLOT-70955-JFD'
   const [waybillInput, setWaybillInput] = useState(requestedWaybill)
   const [shareStatus, setShareStatus] = useState('')
   const [printModalOpen, setPrintModalOpen] = useState(false)
-  const [dbFetchedShipment, setDbFetchedShipment] = useState<Shipment | null>(null)
+  const [dbFetchedShipment, setDbFetchedShipment] = useState<TrackingShipment | null>(null)
   const [isFetchingFromDb, setIsFetchingFromDb] = useState(false)
+  const [isPhotoZoomOpen, setIsPhotoZoomOpen] = useState(false)
+
+  useEffect(() => {
+    const q = (searchParams.get('waybill') || searchParams.get('q'))?.trim()
+    if (q) setWaybillInput(q)
+  }, [searchParams])
   
   const localShipment = requestedWaybill ? getShipment(requestedWaybill) : undefined
   const matchedShipment = dbFetchedShipment || localShipment
@@ -965,36 +1061,12 @@ function TrackPage() {
 
     const fetchLiveDatabaseRecord = async () => {
       try {
-        const fresh = await apiService.getShipment(requestedWaybill)
+        const fresh = await apiService.getTrackingShipment(requestedWaybill)
         if (!isCancelled && fresh && fresh.waybill) {
           setDbFetchedShipment(fresh)
-          // Keep context synchronized
-          updateShipment(fresh.waybill, fresh)
         }
       } catch {
-        // Fallback: search across all shipments in MongoDB
-        try {
-          const all = await apiService.getShipments()
-          if (!isCancelled && Array.isArray(all)) {
-            const clean = requestedWaybill.trim().toUpperCase()
-            const bare = clean.replace(/^[A-Z]{3,4}-/, '')
-            const found = all.find(
-              (s) =>
-                (s.waybill && (
-                  s.waybill.toUpperCase() === clean ||
-                  s.waybill.toUpperCase().replace(/^[A-Z]{3,4}-/, '') === bare ||
-                  s.waybill.toUpperCase().replace(/^PLOT-/, 'NTS-') === clean ||
-                  s.waybill.toUpperCase().replace(/^NTS-/, 'PLOT-') === clean
-                )) ||
-                (s.clientReference && s.clientReference.toUpperCase() === clean) ||
-                s.id === clean
-            )
-            if (found && found.waybill) {
-              setDbFetchedShipment(found)
-              updateShipment(found.waybill, found)
-            }
-          }
-        } catch {}
+        // Keep the locally cached shipment visible when the live lookup fails.
       } finally {
         if (!isCancelled) setIsFetchingFromDb(false)
       }
@@ -1003,12 +1075,25 @@ function TrackPage() {
     // Call immediately on mount/waybill change
     fetchLiveDatabaseRecord()
 
-    // 5-Second Live Auto-Refresh Polling for instant tracking updates
-    const pollTimer = setInterval(fetchLiveDatabaseRecord, 5000)
+    const handleVisibilityChange = () => {
+      if (!document.hidden && !isCancelled) {
+        fetchLiveDatabaseRecord()
+      }
+    }
+
+    // Refresh lightweight tracking data only while the tab is active.
+    const pollTimer = setInterval(() => {
+      if (!document.hidden && !isCancelled) {
+        fetchLiveDatabaseRecord()
+      }
+    }, 60000)
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
       isCancelled = true
       clearInterval(pollTimer)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [requestedWaybill])
 
@@ -1072,9 +1157,41 @@ function TrackPage() {
         <button type="submit" className="button button-primary">Track shipment</button>
       </form>
 
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', margin: '-0.5rem 0 1.5rem', padding: '0 0.5rem' }}>
+        <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 500 }}>Active Shipments:</span>
+        {[
+          { code: 'PLOT-70955-JFD', label: 'PLOT-70955-JFD (Air Priority)' },
+          { code: 'ALT-70568-884', label: 'ALT-70568-884 (Sea Freight)' },
+          { code: 'PLOT-99420-CT4', label: 'PLOT-99420-CT4 (Land Freight)' },
+          { code: 'PLOT-11280-FT2', label: 'PLOT-11280-FT2 (Express Linehaul)' },
+        ].map((item) => (
+          <button
+            key={item.code}
+            type="button"
+            onClick={() => {
+              setWaybillInput(item.code)
+              setSearchParams({ waybill: item.code })
+            }}
+            style={{
+              background: requestedWaybill === item.code ? 'rgba(2, 132, 199, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+              border: requestedWaybill === item.code ? '1px solid #0284c7' : '1px solid rgba(255, 255, 255, 0.12)',
+              color: requestedWaybill === item.code ? '#38bdf8' : '#94a3b8',
+              borderRadius: '6px',
+              padding: '4px 10px',
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+              fontWeight: requestedWaybill === item.code ? 600 : 400,
+              transition: 'all 0.15s ease',
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       {!requestedWaybill && (
         <div className="tracking-empty card" style={{ padding: '3rem 2rem', textAlign: 'center' }}>
-          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📦</div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}><Package size={44} color='#fca311' strokeWidth={1.2} /></div>
           <strong style={{ fontSize: '1.25rem', color: '#f8fafc', display: 'block', marginBottom: '0.5rem' }}>
             Consignment Tracking & Live Telemetry Portal
           </strong>
@@ -1095,18 +1212,18 @@ function TrackPage() {
               color: '#64748b',
             }}
           >
-            <span>🔒 256-Bit Encrypted Tracking</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><ShieldCheck size={13} color='#fca311' strokeWidth={1.5} /> 256-Bit Encrypted Tracking</span>
             <span>•</span>
-            <span>⚡ 10-Second Auto-Refresh Polling</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Zap size={13} color='#fca311' strokeWidth={1.5} /> 10-Second Auto-Refresh Polling</span>
             <span>•</span>
-            <span>🌐 Global Customs Multi-Gateway</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Globe size={13} color='#fca311' strokeWidth={1.5} /> Global Customs Multi-Gateway</span>
           </div>
         </div>
       )}
 
       {requestedWaybill && isFetchingFromDb && !matchedShipment && (
         <div className="card" style={{ padding: '2.5rem', textAlign: 'center' }}>
-          <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>📡</div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}><Radio size={36} color='#fca311' strokeWidth={1.2} /></div>
           <strong style={{ fontSize: '1.1rem', color: '#f8fafc', display: 'block' }}>
             Querying Live Tracking Registry...
           </strong>
@@ -1118,7 +1235,7 @@ function TrackPage() {
 
       {requestedWaybill && !isFetchingFromDb && !matchedShipment && (
         <div className="tracking-not-found card" role="status" style={{ padding: '2.5rem', textAlign: 'center' }}>
-          <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.75rem' }}>🔍</span>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}><Search size={36} color='#fca311' strokeWidth={1.2} /></div>
           <strong style={{ fontSize: '1.15rem', color: '#f8fafc', display: 'block' }}>
             No Active Consignment Found for "{requestedWaybill}"
           </strong>
@@ -1140,18 +1257,18 @@ function TrackPage() {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                 <p className="eyebrow" style={{ margin: 0 }}>Verified Freight Consignment</p>
-                <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: '4px', background: 'rgba(2, 132, 199, 0.15)', color: '#38bdf8', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.72rem', padding: '3px 8px', borderRadius: '4px', background: 'rgba(2, 132, 199, 0.1)', color: '#0284c7', fontWeight: 500 }}>
                   {matchedShipment.transportScope || 'International'}
                 </span>
-                <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', fontWeight: 600 }}>
-                  🛡️ Official Consignment Verified
+                <span style={{ fontSize: '0.72rem', padding: '3px 8px', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.1)', color: '#059669', fontWeight: 500 }}>
+                  Official Consignment Verified
                 </span>
               </div>
               <h2>{matchedShipment.waybill.toUpperCase()}</h2>
               {(matchedShipment.createdAt || matchedShipment.bookingDate) && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', fontSize: '0.82rem', color: '#94a3b8' }}>
-                  <span>📅 Booking / Creation Time:</span>
-                  <strong style={{ color: '#f1f5f9' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Calendar size={12} color='#fca311' strokeWidth={1.5} /> Booking Time:</span>
+                  <strong style={{ color: '#0a182d', fontWeight: 500 }}>
                     {new Date(matchedShipment.createdAt || matchedShipment.bookingDate!).toLocaleString([], {
                       dateStyle: 'medium',
                       timeStyle: 'short',
@@ -1174,7 +1291,7 @@ function TrackPage() {
                 style={{ background: 'rgba(255,255,255,0.06)' }}
                 onClick={() => setPrintModalOpen(true)}
               >
-                🏷️ Print Label
+                Print Label
               </button>
             </div>
           </div>
@@ -1183,100 +1300,121 @@ function TrackPage() {
 
           {/* Time & Distance Telemetry Summary Matrix */}
           <div
+            className="telemetry-summary-grid"
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-              gap: '0.85rem',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+              gap: '0.9rem',
               marginBottom: '1.25rem',
             }}
           >
             {/* Hours Covered / Elapsed */}
             <div
+              className="telemetry-summary-card"
               style={{
-                background: 'rgba(15, 23, 42, 0.6)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                padding: '1rem',
+                background: '#ffffff',
+                border: '1px solid rgba(10, 24, 45, 0.08)',
+                boxShadow: '0 2px 10px rgba(10, 24, 45, 0.03)',
+                padding: '1rem 1.15rem',
                 borderRadius: '10px',
                 borderLeft: '4px solid #10b981',
               }}
             >
-              <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                ⏱️ Hours & Time Covered
-              </span>
-              <strong style={{ display: 'block', fontSize: '1.2rem', color: '#f8fafc', marginTop: '4px' }}>
-                {liveTelemetry?.hoursCoveredStr || (matchedShipment.status === 'pending' ? '0h 00m' : matchedShipment.status === 'delivered' ? 'Completed' : 'Calculating...')}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Clock size={13} color="#10b981" />
+                <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Hours & Time Covered
+                </span>
+              </div>
+              <strong style={{ display: 'block', fontSize: '1.25rem', color: '#0a182d', fontWeight: 600, marginTop: '4px' }}>
+                {liveTelemetry?.hoursCoveredStr || (matchedShipment.status === 'pending' ? '0h 00m (Pending)' : matchedShipment.status === 'delivered' ? 'Completed' : 'Calculating...')}
               </strong>
-              <small style={{ fontSize: '0.74rem', color: '#64748b' }}>
+              <small style={{ fontSize: '0.76rem', color: '#64748b', display: 'block', marginTop: '2px' }}>
                 Since departure at {matchedShipment.origin.code}
               </small>
             </div>
 
             {/* Hours Left / Remaining */}
             <div
+              className="telemetry-summary-card"
               style={{
-                background: 'rgba(15, 23, 42, 0.6)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                padding: '1rem',
+                background: '#ffffff',
+                border: '1px solid rgba(10, 24, 45, 0.08)',
+                boxShadow: '0 2px 10px rgba(10, 24, 45, 0.03)',
+                padding: '1rem 1.15rem',
                 borderRadius: '10px',
-                borderLeft: '4px solid #38bdf8',
+                borderLeft: '4px solid #0284c7',
               }}
             >
-              <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                ⏳ Time Remaining
-              </span>
-              <strong style={{ display: 'block', fontSize: '1.2rem', color: '#38bdf8', marginTop: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Calendar size={13} color="#0284c7" />
+                <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Time Remaining
+                </span>
+              </div>
+              <strong style={{ display: 'block', fontSize: '1.25rem', color: '#0284c7', fontWeight: 600, marginTop: '4px' }}>
                 {matchedShipment.isMovementStopped ? 'Paused on Hold' : liveTelemetry?.hoursRemainingStr || (matchedShipment.status === 'delivered' ? '0h 00m (Arrived)' : 'Calculating...')}
               </strong>
-              <small style={{ fontSize: '0.74rem', color: '#64748b' }}>
+              <small style={{ fontSize: '0.76rem', color: '#64748b', display: 'block', marginTop: '2px' }}>
                 ETA: {matchedShipment.eta || liveTelemetry?.etaString || 'Calculated Live'}
               </small>
             </div>
 
             {/* Percentage & Distance Covered */}
             <div
+              className="telemetry-summary-card"
               style={{
-                background: 'rgba(15, 23, 42, 0.6)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                padding: '1rem',
+                background: '#ffffff',
+                border: '1px solid rgba(10, 24, 45, 0.08)',
+                boxShadow: '0 2px 10px rgba(10, 24, 45, 0.03)',
+                padding: '1rem 1.15rem',
                 borderRadius: '10px',
-                borderLeft: '4px solid #f59e0b',
+                borderLeft: '4px solid #f37920',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  📍 Progress & Distance
-                </span>
-                <span style={{ fontSize: '0.7rem', color: '#f59e0b', fontWeight: 800 }}>
-                  {liveTelemetry ? `${Math.round(liveTelemetry.remainingPct)}% to go` : ''}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <MapPin size={13} color="#f37920" />
+                  <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    Progress & Distance
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.72rem', color: '#f37920', fontWeight: 500 }}>
+                  {liveTelemetry ? `${Math.round(liveTelemetry.remainingPct)}% left` : ''}
                 </span>
               </div>
-              <strong style={{ display: 'block', fontSize: '1.2rem', color: '#f59e0b', marginTop: '4px' }}>
+              <strong style={{ display: 'block', fontSize: '1.25rem', color: '#f37920', fontWeight: 600, marginTop: '4px' }}>
                 {liveTelemetry ? `${Math.round(liveTelemetry.progressPct)}% Covered` : `${matchedShipment.progressPct || 0}% Complete`}
               </strong>
-              <small style={{ fontSize: '0.74rem', color: '#cbd5e1', display: 'block', marginTop: '2px' }}>
+              <small style={{ fontSize: '0.76rem', color: '#64748b', display: 'block', marginTop: '2px' }}>
                 {liveTelemetry
-                  ? `${liveTelemetry.coveredKm.toLocaleString()} km covered · ${liveTelemetry.remainingKm.toLocaleString()} km remaining`
+                  ? `${liveTelemetry.coveredKm.toLocaleString()} km done · ${liveTelemetry.remainingKm.toLocaleString()} km left`
                   : `${matchedShipment.estimatedDistanceKm || 0} km`}
               </small>
             </div>
 
             {/* Speed & Altitude Telemetry */}
             <div
+              className="telemetry-summary-card"
               style={{
-                background: 'rgba(15, 23, 42, 0.6)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                padding: '1rem',
+                background: '#ffffff',
+                border: '1px solid rgba(10, 24, 45, 0.08)',
+                boxShadow: '0 2px 10px rgba(10, 24, 45, 0.03)',
+                padding: '1rem 1.15rem',
                 borderRadius: '10px',
-                borderLeft: '4px solid #818cf8',
+                borderLeft: '4px solid #8b5cf6',
               }}
             >
-              <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                📡 Live Telemetry State
-              </span>
-              <strong style={{ display: 'block', fontSize: '1.2rem', color: matchedShipment.isMovementStopped ? '#ef4444' : '#818cf8', marginTop: '4px' }}>
-                {matchedShipment.isMovementStopped ? '0 km/h · Halted' : liveTelemetry?.speedDisplay || '80 km/h · Normal Driving Speed'}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Radio size={13} color="#8b5cf6" />
+                <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Live Telemetry
+                </span>
+              </div>
+              <strong style={{ display: 'block', fontSize: '1.25rem', color: matchedShipment.isMovementStopped ? '#dc2626' : '#0a182d', fontWeight: 600, marginTop: '4px' }}>
+                {matchedShipment.isMovementStopped ? '0 km/h · Halted' : liveTelemetry?.speedDisplay || '80 km/h · Cruise'}
               </strong>
-              <small style={{ fontSize: '0.74rem', color: '#64748b' }}>
+              <small style={{ fontSize: '0.76rem', color: '#64748b', display: 'block', marginTop: '2px' }}>
                 Total Route: {liveTelemetry?.totalKm.toLocaleString() || matchedShipment.estimatedDistanceKm?.toLocaleString() || 0} KM
               </small>
             </div>
@@ -1287,13 +1425,15 @@ function TrackPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: matchedShipment.isMovementStopped ? '#ef4444' : '#10b981', display: 'inline-block' }} />
-                <strong style={{ fontSize: '0.9rem', color: '#f1f5f9' }}>Real-Time GPS Trajectory & Corridor Vector</strong>
+                <strong style={{ fontSize: '0.9rem', color: '#0a182d', fontWeight: 600 }}>Real-Time GPS Trajectory & Corridor Vector</strong>
               </div>
               <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                 Mode: <strong>{matchedShipment.mode.toUpperCase()}</strong> · Carrier: <strong>{matchedShipment.carrier}</strong>
               </span>
             </div>
-            <ClientLiveMap shipment={matchedShipment} height="420px" />
+            <Suspense fallback={<div style={{ height: '520px', borderRadius: '14px', background: '#0a182d', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8' }}>Loading interactive map telemetry...</div>}>
+              <ClientLiveMap shipment={matchedShipment} height="520px" />
+            </Suspense>
           </div>
 
           <div className="tracking-result-grid">
@@ -1312,7 +1452,15 @@ function TrackPage() {
                     <small>{matchedShipment.origin.name}</small>
                   </div>
                   <div className="tracking-route-path">
-                    <span>{matchedShipment.mode === 'air' ? '✈️' : matchedShipment.mode === 'sea' ? '🚢' : '🚚'}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {matchedShipment.mode === 'air' ? (
+                        <Plane size={15} strokeWidth={1.5} />
+                      ) : matchedShipment.mode === 'sea' ? (
+                        <Ship size={15} strokeWidth={1.5} />
+                      ) : (
+                        <Truck size={15} strokeWidth={1.5} />
+                      )}
+                    </span>
                     <i />
                   </div>
                   <div className="tracking-route-stop tracking-route-destination">
@@ -1368,12 +1516,12 @@ function TrackPage() {
                     gap: '14px',
                   }}
                 >
-                  <span style={{ fontSize: '2.25rem', flexShrink: 0 }}>🛑</span>
+                  <span style={{ flexShrink: 0, display: 'inline-flex' }}><AlertCircle size={28} color='#ea580c' strokeWidth={1.5} /></span>
                   <div>
-                    <strong style={{ display: 'block', fontSize: '1.05rem', color: '#991b1b', fontWeight: 900, marginBottom: '2px' }}>
-                      🛑 SHIPMENT MOVEMENT STOPPED / DISPATCH HOLD ACTIVE
+                    <strong style={{ display: 'block', fontSize: '1.05rem', color: '#991b1b', fontWeight: 500, marginBottom: '2px' }}>
+                      SHIPMENT MOVEMENT STOPPED / DISPATCH HOLD ACTIVE
                     </strong>
-                    <span style={{ fontSize: '0.88rem', color: '#1f2937', fontWeight: 600, lineHeight: 1.4 }}>
+                    <span style={{ fontSize: '0.88rem', color: '#1f2937', fontWeight: 400, lineHeight: 1.4 }}>
                       This consignment has been temporarily halted by Dispatch Operations. Live vehicle coordinates are frozen at the current location until movement is resumed by admin.
                     </span>
                   </div>
@@ -1393,14 +1541,14 @@ function TrackPage() {
                     gap: '14px',
                   }}
                 >
-                  <span style={{ fontSize: '2.25rem', flexShrink: 0 }}>
-                    {matchedShipment.mode === 'land' ? '🚚' : matchedShipment.mode === 'sea' ? '🚢' : '✈️'}
-                  </span>
+                  <div style={{ flexShrink: 0, width: 44, height: 44, borderRadius: 10, background: 'rgba(34, 197, 94, 0.15)', display: 'grid', placeItems: 'center', color: '#16a34a' }}>
+                    {matchedShipment.mode === 'land' ? <Truck size={24} /> : matchedShipment.mode === 'sea' ? <Ship size={24} /> : <Plane size={24} />}
+                  </div>
                   <div>
-                    <strong style={{ display: 'block', fontSize: '1.05rem', color: '#15803d', fontWeight: 900, marginBottom: '2px' }}>
-                      ▶️ SHIPMENT IN TRANSIT (ACTIVE GPS TELEMETRY)
+                    <strong style={{ display: 'block', fontSize: '1.05rem', color: '#15803d', fontWeight: 500, marginBottom: '2px' }}>
+                      SHIPMENT IN TRANSIT (ACTIVE GPS TELEMETRY)
                     </strong>
-                    <span style={{ fontSize: '0.88rem', color: '#1f2937', fontWeight: 600, lineHeight: 1.4 }}>
+                    <span style={{ fontSize: '0.88rem', color: '#1f2937', fontWeight: 400, lineHeight: 1.4 }}>
                       Consignment is actively moving along the authorized corridor towards destination hub. Live telemetry and speed are synchronized.
                     </span>
                   </div>
@@ -1420,12 +1568,14 @@ function TrackPage() {
                     gap: '14px',
                   }}
                 >
-                  <span style={{ fontSize: '2.25rem', flexShrink: 0 }}>⏳</span>
+                  <span style={{ flexShrink: 0, display: 'inline-flex' }}>
+                    <Clock size={24} color="#d97706" />
+                  </span>
                   <div>
-                    <strong style={{ display: 'block', fontSize: '1.05rem', color: '#92400e', fontWeight: 900, marginBottom: '2px' }}>
-                      ⏳ PENDING DISPATCH APPROVAL (STATIONARY AT ORIGIN)
+                    <strong style={{ display: 'block', fontSize: '1.05rem', color: '#92400e', fontWeight: 500, marginBottom: '2px' }}>
+                      PENDING DISPATCH APPROVAL (STATIONARY AT ORIGIN)
                     </strong>
-                    <span style={{ fontSize: '0.88rem', color: '#1f2937', fontWeight: 600, lineHeight: 1.4 }}>
+                    <span style={{ fontSize: '0.88rem', color: '#1f2937', fontWeight: 400, lineHeight: 1.4 }}>
                       Consignment booking is officially confirmed in the logistics system. The vehicle will commence active GPS movement once the operations board approves it to In Transit.
                     </span>
                   </div>
@@ -1445,12 +1595,12 @@ function TrackPage() {
                     gap: '14px',
                   }}
                 >
-                  <span style={{ fontSize: '2.25rem', flexShrink: 0 }}>✅</span>
+                  <span style={{ flexShrink: 0, display: 'inline-flex' }}><CheckCircle2 size={28} color='#10b981' strokeWidth={1.5} /></span>
                   <div>
-                    <strong style={{ display: 'block', fontSize: '1.05rem', color: '#166534', fontWeight: 900, marginBottom: '2px' }}>
-                      ✅ CONSIGNMENT DELIVERED & RECEIVED
+                    <strong style={{ display: 'block', fontSize: '1.05rem', color: '#166534', fontWeight: 500, marginBottom: '2px' }}>
+                      CONSIGNMENT DELIVERED & RECEIVED
                     </strong>
-                    <span style={{ fontSize: '0.88rem', color: '#1f2937', fontWeight: 600, lineHeight: 1.4 }}>
+                    <span style={{ fontSize: '0.88rem', color: '#1f2937', fontWeight: 400, lineHeight: 1.4 }}>
                       All linehaul milestones completed. Final receipt signed at destination gateway.
                     </span>
                   </div>
@@ -1459,83 +1609,60 @@ function TrackPage() {
 
               {/* Sender & Receiver Card (High-Contrast White Background + Jet Black Text) */}
               <article
+                className="tracking-parties-card"
                 style={{
                   background: '#ffffff',
-                  border: '1.5px solid #cbd5e1',
-                  borderRadius: '16px',
-                  padding: '1.5rem',
-                  marginBottom: '1.25rem',
-                  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.06)',
+                  border: '1px solid rgba(10, 24, 45, 0.09)',
+                  borderRadius: '12px',
+                  padding: '1.25rem',
+                  marginBottom: '1rem',
+                  boxShadow: '0 4px 18px rgba(10, 24, 45, 0.04)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.15rem', borderBottom: '1.5px solid #e2e8f0', paddingBottom: '0.85rem' }}>
                   <div>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 400, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                       Official Routing Credentials
                     </span>
-                    <h3 style={{ margin: '2px 0 0', fontSize: '1.25rem', color: '#000000', fontWeight: 900 }}>
+                    <h3 style={{ margin: '2px 0 0', fontSize: '1.1rem', color: '#0a182d', fontWeight: 600 }}>
                       Sender & Consignee Information
                     </h3>
                   </div>
-                  <span style={{ fontSize: '0.75rem', padding: '4px 12px', borderRadius: '20px', background: '#f1f5f9', color: '#0f172a', fontWeight: 800, border: '1px solid #cbd5e1' }}>
+                  <span style={{ fontSize: '0.75rem', padding: '4px 12px', borderRadius: '20px', background: '#f1f5f9', color: '#0f172a', fontWeight: 400, border: '1px solid #cbd5e1' }}>
                     Verified Parties
                   </span>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
                   {/* Sender Party */}
-                  <div style={{ background: '#f8fafc', padding: '1.25rem', borderRadius: '12px', border: '1.5px solid #cbd5e1' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem', color: '#059669', fontWeight: 900, letterSpacing: '0.05em', marginBottom: '8px', textTransform: 'uppercase' }}>
-                      <span>📤</span> SENDER / ORIGIN PARTY
+                  <div style={{ background: 'rgba(11, 17, 30, 0.65)', padding: '1.25rem', borderRadius: '12px', border: '1px solid rgba(229, 229, 229, 0.1)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem', color: '#059669', fontWeight: 500, letterSpacing: '0.05em', marginBottom: '8px', textTransform: 'uppercase' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><ArrowUpRight size={13} color='#fca311' strokeWidth={1.5} /> SENDER / ORIGIN PARTY</span>
                     </div>
-                    <strong style={{ display: 'block', fontSize: '1.15rem', color: '#000000', fontWeight: 900 }}>
-                      {matchedShipment.senderName || 'Apex International Logistics'}
+                    <strong style={{ display: 'block', fontSize: '1.15rem', color: '#ffffff', fontWeight: 400 }}>
+                      Origin Dispatch Center
                     </strong>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '10px', fontSize: '0.88rem' }}>
                       <div>
-                        <span style={{ color: '#475569', fontSize: '0.78rem', fontWeight: 700, display: 'block' }}>Origin Location:</span>
-                        <strong style={{ color: '#000000', fontWeight: 800 }}>{matchedShipment.origin.name}</strong> ({matchedShipment.origin.code})
+                        <span style={{ color: '#9ca3af', fontSize: '0.78rem', fontWeight: 300, display: 'block' }}>Origin Location:</span>
+                        <strong style={{ color: '#ffffff', fontWeight: 400 }}>{matchedShipment.origin.name}</strong> ({matchedShipment.origin.code})
                       </div>
-                      {matchedShipment.senderEmail && (
-                        <div>
-                          <span style={{ color: '#475569', fontSize: '0.78rem', fontWeight: 700, display: 'block' }}>Sender Email:</span>
-                          <strong style={{ color: '#000000', fontWeight: 700 }}>{matchedShipment.senderEmail}</strong>
-                        </div>
-                      )}
-                      {matchedShipment.senderPhone && (
-                        <div>
-                          <span style={{ color: '#475569', fontSize: '0.78rem', fontWeight: 700, display: 'block' }}>Sender Phone:</span>
-                          <strong style={{ color: '#000000', fontWeight: 700 }}>📞 {matchedShipment.senderPhone}</strong>
-                        </div>
-                      )}
                     </div>
                   </div>
 
                   {/* Consignee Party */}
-                  <div style={{ background: '#f8fafc', padding: '1.25rem', borderRadius: '12px', border: '1.5px solid #cbd5e1' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem', color: '#0284c7', fontWeight: 900, letterSpacing: '0.05em', marginBottom: '8px', textTransform: 'uppercase' }}>
-                      <span>📥</span> CONSIGNEE / RECEIVER PARTY
+                  <div style={{ background: 'rgba(11, 17, 30, 0.65)', padding: '1.25rem', borderRadius: '12px', border: '1px solid rgba(229, 229, 229, 0.1)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem', color: '#0284c7', fontWeight: 500, letterSpacing: '0.05em', marginBottom: '8px', textTransform: 'uppercase' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><ArrowDownLeft size={13} color='#fca311' strokeWidth={1.5} /> CONSIGNEE / RECEIVER PARTY</span>
                     </div>
-                    <strong style={{ display: 'block', fontSize: '1.15rem', color: '#000000', fontWeight: 900 }}>
-                      {matchedShipment.receiverName || matchedShipment.clientName || 'Source Cards TCG'}
+                    <strong style={{ display: 'block', fontSize: '1.15rem', color: '#ffffff', fontWeight: 400 }}>
+                      Destination Receiving Center
                     </strong>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '10px', fontSize: '0.88rem' }}>
                       <div>
-                        <span style={{ color: '#475569', fontSize: '0.78rem', fontWeight: 700, display: 'block' }}>Destination Hub:</span>
-                        <strong style={{ color: '#000000', fontWeight: 800 }}>{matchedShipment.destination.name}</strong> ({matchedShipment.destination.code})
+                        <span style={{ color: '#9ca3af', fontSize: '0.78rem', fontWeight: 300, display: 'block' }}>Destination Hub:</span>
+                        <strong style={{ color: '#ffffff', fontWeight: 400 }}>{matchedShipment.destination.name}</strong> ({matchedShipment.destination.code})
                       </div>
-                      {(matchedShipment.receiverEmail || matchedShipment.clientEmail) && (
-                        <div>
-                          <span style={{ color: '#475569', fontSize: '0.78rem', fontWeight: 700, display: 'block' }}>Receiver Email:</span>
-                          <strong style={{ color: '#000000', fontWeight: 700 }}>{matchedShipment.receiverEmail || matchedShipment.clientEmail}</strong>
-                        </div>
-                      )}
-                      {matchedShipment.receiverPhone && (
-                        <div>
-                          <span style={{ color: '#475569', fontSize: '0.78rem', fontWeight: 700, display: 'block' }}>Receiver Phone:</span>
-                          <strong style={{ color: '#000000', fontWeight: 700 }}>📞 {matchedShipment.receiverPhone}</strong>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -1554,10 +1681,10 @@ function TrackPage() {
                   }}
                 >
                   <strong style={{ display: 'block', fontSize: '0.9rem', marginBottom: '4px' }}>
-                    ⚠️ Operational Exception Notice
+                    Operational Exception Notice
                   </strong>
                   <span style={{ fontSize: '0.82rem' }}>
-                    {matchedShipment.statusNote || 'Cargo undergoing secondary transit verification.'}
+                    Cargo undergoing secondary transit verification.
                   </span>
                 </div>
               )}
@@ -1577,11 +1704,11 @@ function TrackPage() {
                       key={milestone.id}
                       className={`${milestone.completed ? 'milestone-complete' : ''} ${milestone.current ? 'milestone-current' : ''}`}
                     >
-                      <span className="milestone-indicator">{milestone.completed ? '✓' : ''}</span>
+                      <span className="milestone-indicator">{milestone.completed ? <Check size={12} strokeWidth={2.5} /> : ''}</span>
                       <div className="milestone-copy">
                         <strong>{milestone.title}</strong>
                         <span>{milestone.detail}</span>
-                        <small>📍 {milestone.location}</small>
+                        <small>{milestone.location}</small>
                       </div>
                       <time>{milestone.time}</time>
                     </li>
@@ -1592,95 +1719,272 @@ function TrackPage() {
 
             {/* Sidebar Specifications (High-Contrast White Background + Jet Black Text, No Pricing) */}
             <aside
+              className="tracking-specs-sidebar"
               style={{
                 background: '#ffffff',
-                border: '1.5px solid #cbd5e1',
-                borderRadius: '16px',
-                padding: '1.5rem',
-                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.06)',
+                border: '1px solid rgba(10, 24, 45, 0.09)',
+                borderRadius: '12px',
+                padding: '1.25rem',
+                boxShadow: '0 4px 18px rgba(10, 24, 45, 0.04)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '1rem',
+                gap: '0.85rem',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1.5px solid #e2e8f0', paddingBottom: '0.75rem' }}>
                 <div>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase' }}>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 400, color: '#0284c7', textTransform: 'uppercase' }}>
                     Consignment Profile
                   </span>
-                  <h4 style={{ margin: '2px 0 0', fontSize: '1.15rem', color: '#000000', fontWeight: 900 }}>
+                  <h4 style={{ margin: '2px 0 0', fontSize: '1.05rem', color: '#0a182d', fontWeight: 600 }}>
                     Specifications
                   </h4>
                 </div>
-                <span style={{ fontSize: '0.78rem', fontWeight: 800, padding: '3px 8px', borderRadius: '6px', background: '#0f172a', color: '#ffffff' }}>
+                <span style={{ fontSize: '0.78rem', fontWeight: 400, padding: '3px 8px', borderRadius: '6px', background: '#0f172a', color: '#ffffff' }}>
                   {matchedShipment.carrierCode}
                 </span>
               </div>
               
               <div style={{ background: '#f8fafc', border: '1.5px solid #cbd5e1', borderRadius: '12px', padding: '1rem' }}>
-                <strong style={{ fontSize: '1.15rem', color: '#000000', fontWeight: 900, display: 'block' }}>
+                <strong style={{ fontSize: '1.15rem', color: '#0a182d', fontWeight: 500, display: 'block' }}>
                   {matchedShipment.carrier}
                 </strong>
-                <span style={{ fontSize: '0.78rem', color: '#0284c7', fontWeight: 800 }}>
-                  {matchedShipment.serviceTier || 'STANDARD'} • {matchedShipment.mode === 'land' ? '🚚 OVERLAND ROAD' : matchedShipment.mode === 'sea' ? '🚢 OCEAN MARITIME' : '✈️ PRIORITY AIR'}
+                <span style={{ fontSize: '0.78rem', color: '#0284c7', fontWeight: 400 }}>
+                  {matchedShipment.serviceTier || 'STANDARD'} • {matchedShipment.mode === 'land' ? 'OVERLAND ROAD' : matchedShipment.mode === 'sea' ? 'OCEAN MARITIME' : 'PRIORITY AIR'}
                 </span>
               </div>
 
-              {/* Package Cargo Image */}
-              <div style={{ borderRadius: '12px', overflow: 'hidden', border: '1.5px solid #cbd5e1', background: '#f8fafc' }}>
-                <img
-                  src={matchedShipment.packageImageUrl || 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80'}
-                  alt="Verified Cargo Manifest Preview"
-                  style={{ width: '100%', height: '160px', objectFit: 'cover' }}
-                />
-                <div style={{ padding: '6px 10px', background: '#0f172a', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', color: '#ffffff' }}>
-                  <span style={{ fontWeight: 700 }}>📸 CARGO VERIFICATION PHOTO</span>
-                  <span style={{ color: '#4ade80', fontWeight: 800 }}>✓ INSPECTED</span>
+              {/* Package Cargo Image (Realistic Photo Dimensions & Styling) */}
+              <div
+                style={{
+                  borderRadius: '14px',
+                  overflow: 'hidden',
+                  border: '1.5px solid #cbd5e1',
+                  background: '#ffffff',
+                  boxShadow: '0 4px 16px rgba(10, 24, 45, 0.08)',
+                }}
+              >
+                <div
+                  onClick={() => setIsPhotoZoomOpen(true)}
+                  title="Click to view full photo inspection"
+                  style={{
+                    position: 'relative',
+                    width: '100%',
+                    aspectRatio: '4 / 3',
+                    minHeight: '220px',
+                    maxHeight: '320px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: '#0a182d',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <img
+                    src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80"
+                    alt="Cargo reference"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      display: 'block',
+                      transition: 'transform 0.3s ease',
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '10px',
+                      left: '10px',
+                      background: 'rgba(10, 24, 45, 0.85)',
+                      backdropFilter: 'blur(8px)',
+                      padding: '4px 9px',
+                      borderRadius: '6px',
+                      fontSize: '0.7rem',
+                      color: '#ffffff',
+                      fontWeight: 600,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
+                    }}
+                  >
+                    <Camera size={12} color="#38bdf8" /> CARGO PHOTO
+                  </div>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '10px',
+                      right: '10px',
+                      background: '#10b981',
+                      padding: '4px 9px',
+                      borderRadius: '6px',
+                      fontSize: '0.7rem',
+                      color: '#ffffff',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                    }}
+                  >
+                    <Check size={12} strokeWidth={2.5} /> INSPECTED
+                  </div>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      bottom: '8px',
+                      right: '8px',
+                      background: 'rgba(15, 23, 42, 0.75)',
+                      backdropFilter: 'blur(4px)',
+                      color: '#ffffff',
+                      fontSize: '0.68rem',
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                      fontWeight: 500,
+                    }}
+                  >
+                    🔍 Enlarge Photo
+                  </div>
+                </div>
+                <div
+                  style={{
+                    padding: '8px 12px',
+                    background: '#f8fafc',
+                    borderTop: '1px solid #e2e8f0',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    fontSize: '0.75rem',
+                    color: '#64748b',
+                  }}
+                >
+                  <span>Verified Manifest Image</span>
+                  <strong style={{ color: '#0a182d', fontWeight: 600 }}>
+                    {matchedShipment.weightKg} kg · {matchedShipment.packageCount || 1} Pkg
+                  </strong>
                 </div>
               </div>
+
+              {/* Full Photo Inspection Lightbox Modal */}
+              {isPhotoZoomOpen && (
+                <div
+                  onClick={() => setIsPhotoZoomOpen(false)}
+                  style={{
+                    position: 'fixed',
+                    inset: 0,
+                    zIndex: 99999,
+                    backgroundColor: 'rgba(10, 24, 45, 0.92)',
+                    backdropFilter: 'blur(10px)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '1.5rem',
+                  }}
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      position: 'relative',
+                      maxWidth: '90vw',
+                      maxHeight: '90vh',
+                      borderRadius: '16px',
+                      overflow: 'hidden',
+                      boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)',
+                      background: '#0f172a',
+                      border: '1px solid rgba(255, 255, 255, 0.15)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        padding: '12px 16px',
+                        background: '#0a182d',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#ffffff', fontSize: '0.88rem', fontWeight: 600 }}>
+                        <Camera size={14} color="#38bdf8" />
+                        <span>Cargo reference image ({matchedShipment.waybill})</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsPhotoZoomOpen(false)}
+                        style={{
+                          background: 'rgba(255,255,255,0.1)',
+                          border: 'none',
+                          color: '#ffffff',
+                          borderRadius: '50%',
+                          width: '28px',
+                          height: '28px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          fontSize: '1rem',
+                        }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <img
+                      src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=90"
+                      alt="Cargo reference"
+                      style={{
+                        width: '100%',
+                        maxHeight: 'calc(85vh - 60px)',
+                        objectFit: 'contain',
+                        display: 'block',
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
 
               {/* Cargo & Driver Summary (No Pricing / No Declared Value) */}
               <dl style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.65rem', margin: 0, padding: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
-                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 700 }}>Cargo Category</dt>
-                  <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 900 }}>{matchedShipment.cargoType || 'Commercial Freight'}</dd>
+                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 400 }}>Cargo Category</dt>
+                  <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 500 }}>{matchedShipment.cargoType || 'Commercial Freight'}</dd>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
-                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 700 }}>Shipping Modality</dt>
-                  <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 900 }}>
-                    {matchedShipment.mode === 'land'
-                      ? '🚚 Overland Road Freight'
-                      : matchedShipment.mode === 'sea'
-                      ? '🚢 Ocean Container Vessel'
-                      : '✈️ Priority Air Linehaul'}
+                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 400 }}>Shipping Modality</dt>
+                  <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 500 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      {matchedShipment.mode === 'land' ? <Truck size={14} color="#f37920" /> : matchedShipment.mode === 'sea' ? <Ship size={14} color="#f37920" /> : <Plane size={14} color="#f37920" />}
+                      {matchedShipment.mode === 'land' ? 'Overland Road Freight' : matchedShipment.mode === 'sea' ? 'Ocean Container Vessel' : 'Priority Air Linehaul'}
+                    </span>
                   </dd>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
-                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 700 }}>Transport Scope</dt>
-                  <dd style={{ margin: 0, color: '#0284c7', fontSize: '0.88rem', fontWeight: 900 }}>
-                    {matchedShipment.transportScope === 'Domestic'
-                      ? '🏠 Domestic Overland'
-                      : matchedShipment.transportScope === 'Regional'
-                      ? '🌐 Regional Linehaul'
-                      : '🌍 International Transcontinental'}
+                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 400 }}>Transport Scope</dt>
+                  <dd style={{ margin: 0, color: '#0284c7', fontSize: '0.88rem', fontWeight: 500 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <Globe size={14} color="#0284c7" />
+                      {matchedShipment.transportScope === 'Domestic' ? 'Domestic Overland' : matchedShipment.transportScope === 'Regional' ? 'Regional Linehaul' : 'International Transcontinental'}
+                    </span>
                   </dd>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
-                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 700 }}>Assigned Driver / Captain</dt>
-                  <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 900 }}>{matchedShipment.assignedDriver || 'Amina Bello'}</dd>
+                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 400 }}>Assigned Driver / Captain</dt>
+                  <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 500 }}>Dispatch team</dd>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
-                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 700 }}>Vehicle / Fleet Unit</dt>
-                  <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 900, fontFamily: 'monospace' }}>{matchedShipment.vehicleId || 'VEH-101'}</dd>
+                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 400 }}>Vehicle / Fleet Unit</dt>
+                  <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 500, fontFamily: 'monospace' }}>{matchedShipment.vehicleId || 'VEH-101'}</dd>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
-                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 700 }}>Consignment Weight</dt>
-                  <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 900 }}>{matchedShipment.weightKg} KG ({matchedShipment.packageCount || 1} PKG)</dd>
+                  <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 400 }}>Consignment Weight</dt>
+                  <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 500 }}>{matchedShipment.weightKg} KG ({matchedShipment.packageCount || 1} PKG)</dd>
                 </div>
                 {(matchedShipment.createdAt || matchedShipment.bookingDate) && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
-                    <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 700 }}>Booking / Created Date</dt>
-                    <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 900 }}>
+                    <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 400 }}>Booking / Created Date</dt>
+                    <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 500 }}>
                       {new Date(matchedShipment.createdAt || matchedShipment.bookingDate!).toLocaleString([], {
                         dateStyle: 'medium',
                         timeStyle: 'short',
@@ -1690,21 +1994,21 @@ function TrackPage() {
                 )}
                 {matchedShipment.estimatedDistanceKm && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
-                    <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 700 }}>Total Corridor Distance</dt>
-                    <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 900 }}>{matchedShipment.estimatedDistanceKm.toLocaleString()} KM</dd>
+                    <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 400 }}>Total Corridor Distance</dt>
+                    <dd style={{ margin: 0, color: '#000000', fontSize: '0.88rem', fontWeight: 500 }}>{matchedShipment.estimatedDistanceKm.toLocaleString()} KM</dd>
                   </div>
                 )}
                 {liveTelemetry && (
                   <>
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
-                      <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 700 }}>Distance Covered</dt>
-                      <dd style={{ margin: 0, color: '#16a34a', fontSize: '0.88rem', fontWeight: 900 }}>
+                      <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 400 }}>Distance Covered</dt>
+                      <dd style={{ margin: 0, color: '#16a34a', fontSize: '0.88rem', fontWeight: 500 }}>
                         {liveTelemetry.coveredKm.toLocaleString()} KM ({Math.round(liveTelemetry.progressPct)}%)
                       </dd>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
-                      <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 700 }}>Distance Remaining</dt>
-                      <dd style={{ margin: 0, color: '#0284c7', fontSize: '0.88rem', fontWeight: 900 }}>
+                      <dt style={{ color: '#475569', fontSize: '0.82rem', fontWeight: 400 }}>Distance Remaining</dt>
+                      <dd style={{ margin: 0, color: '#0284c7', fontSize: '0.88rem', fontWeight: 500 }}>
                         {liveTelemetry.remainingKm.toLocaleString()} KM ({Math.round(liveTelemetry.remainingPct)}%)
                       </dd>
                     </div>
@@ -1719,15 +2023,15 @@ function TrackPage() {
                   size={110}
                   level="M"
                 />
-                <span style={{ fontSize: '0.72rem', color: '#0f172a', marginTop: '6px', fontWeight: 800 }}>
+                <span style={{ fontSize: '0.72rem', color: '#0f172a', marginTop: '6px', fontWeight: 400 }}>
                   SCAN FOR MOBILE LIVE SATELLITE TELEMETRY
                 </span>
               </div>
 
               <div style={{ padding: '0.85rem', background: '#f1f5f9', borderRadius: '10px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
-                <strong style={{ display: 'block', fontSize: '0.88rem', color: '#0f172a', fontWeight: 800 }}>Operations Control Desk</strong>
+                <strong style={{ display: 'block', fontSize: '0.88rem', color: '#0f172a', fontWeight: 400 }}>Operations Control Desk</strong>
                 <span style={{ fontSize: '0.78rem', color: '#475569', display: 'block', margin: '2px 0 6px' }}>24/7 dedicated freight coordinator support.</span>
-                <Link to={`/contact?waybill=${encodeURIComponent(matchedShipment.waybill)}`} style={{ color: '#0284c7', fontWeight: 800, fontSize: '0.82rem', textDecoration: 'none' }}>
+                <Link to={`/contact?waybill=${encodeURIComponent(matchedShipment.waybill)}`} style={{ color: '#0284c7', fontWeight: 400, fontSize: '0.82rem', textDecoration: 'none' }}>
                   Contact Dispatch Desk →
                 </Link>
               </div>
@@ -1759,7 +2063,7 @@ function ServicesPage() {
     <section className="section-block page-shell services-page">
       <section className="ship-hero services-hero" aria-labelledby="services-hero-title">
         <div className="ship-hero-copy">
-          <p className="eyebrow">Northstar freight services</p>
+          <p className="eyebrow">Global Prime Logistics freight services</p>
           <h1 id="services-hero-title">The right route for every shipment.</h1>
           <p>Compare air, ocean, and ground services, then start a request with your preferred transport mode.</p>
         </div>
@@ -2187,7 +2491,7 @@ function ContactPage() {
     <div className="support-page">
       <section className="support-hero" aria-labelledby="support-title">
         <div>
-          <p className="eyebrow">Northstar Freight Global Support</p>
+          <p className="eyebrow">Global Prime Logistics Global Support</p>
           <h1 id="support-title">Talk to the operations desk.</h1>
           <p>Get help with a shipment in progress, plan a new route, or clarify cargo-handling requirements.</p>
         </div>
@@ -2199,15 +2503,25 @@ function ContactPage() {
           <div className="support-contact-panel">
             <p className="eyebrow">Direct contact</p>
             <h2>Speak with operations</h2>
-            <a href="mailto:ops@northstarfreight.example" className="support-channel">
+            <a href="mailto:info@globallprimelogistics.com" className="support-channel">
               <span>Email the desk</span>
-              <strong>ops@northstarfreight.example</strong>
+              <strong>info@globallprimelogistics.com</strong>
+            </a>
+            <a
+              href="https://wa.me/16402231869"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="support-channel"
+              style={{ borderLeft: '3px solid #22c55e' }}
+            >
+              <span>WhatsApp Support (24/7)</span>
+              <strong style={{ color: '#16a34a' }}>+1 (640) 223-1869</strong>
             </a>
             <a href="tel:+14155550182" className="support-channel">
               <span>Call dispatch</span>
               <strong>+1 (415) 555-0182</strong>
             </a>
-            <p className="support-direct-note">For urgent shipment disruptions, call dispatch and have your waybill ready.</p>
+            <p className="support-direct-note">For urgent shipment disruptions, WhatsApp support or call dispatch with your waybill ready.</p>
           </div>
 
           <nav className="support-quick-links" aria-label="Common support tasks">
@@ -2351,7 +2665,7 @@ function PoliciesPage() {
       <header className="policy-heading">
         <p className="eyebrow">Legal information</p>
         <h1>Privacy and service terms.</h1>
-        <p>How shipment information is used and the conditions that apply when arranging freight through Northstar.</p>
+        <p>How shipment information is used and the conditions that apply when arranging freight through Global Prime Logistics.</p>
         <span className="policy-draft-note">Draft policy copy · review before launch</span>
       </header>
 
@@ -2367,7 +2681,7 @@ function PoliciesPage() {
           <article id="privacy" className="policy-section" aria-labelledby="privacy-title">
             <p className="policy-section-kicker">01 / PRIVACY</p>
             <h2 id="privacy-title">Privacy notice</h2>
-            <p>Northstar uses the information you provide to arrange and support freight services. This can include contact details, shipment references, routing information, cargo details, and messages sent to operations.</p>
+            <p>Global Prime Logistics uses the information you provide to arrange and support freight services. This can include contact details, shipment references, routing information, cargo details, and messages sent to operations.</p>
 
             <h3>How information is used</h3>
             <ul>
@@ -2409,28 +2723,65 @@ function PoliciesPage() {
 }
 
 function AuthPage({ mode }: { mode: 'login' | 'register' }) {
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [fullName, setFullName] = useState('')
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const cleanEmail = email.trim().toLowerCase()
+
+    if (cleanEmail === 'info@globallprimelogistics.com' && password === '675Amiri$$') {
+      sessionStorage.setItem('gpl_admin_auth', 'true')
+      localStorage.setItem('gpl_admin_auth', 'true')
+      navigate('/admin')
+      return
+    }
+
+    // Standard client user redirect
+    navigate('/dashboard')
+  }
+
   return (
     <div className="auth-page">
       <div className="auth-card card">
         <p className="eyebrow">{mode === 'login' ? 'Welcome back' : 'Create account'}</p>
         <h1>{mode === 'login' ? 'Login' : 'Register'}</h1>
 
-        <form className="auth-form">
+        <form className="auth-form" onSubmit={handleSubmit}>
           {mode === 'register' && (
             <label>
               Full name
-              <input type="text" placeholder="Jordan Smith" />
+              <input
+                type="text"
+                placeholder="Jordan Smith"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+              />
             </label>
           )}
 
           <label>
             Email
-            <input type="email" placeholder="name@company.com" />
+            <input
+              type="email"
+              required
+              placeholder="info@globallprimelogistics.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </label>
 
           <label>
             Password
-            <input type="password" placeholder="••••••••" />
+            <input
+              type="password"
+              required
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
           </label>
 
           <button type="submit" className="button button-primary full-width">
@@ -2479,7 +2830,11 @@ function OverviewPage() {
           </div>
 
           <div style={{ marginTop: '1rem', borderRadius: '10px', overflow: 'hidden' }}>
-            {shipments[0] && <ClientLiveMap shipment={shipments[0]} height="260px" />}
+            {shipments[0] && (
+              <Suspense fallback={<div style={{ height: '380px', background: '#0a182d', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8' }}>Loading map...</div>}>
+                <ClientLiveMap shipment={shipments[0]} height="380px" />
+              </Suspense>
+            )}
           </div>
         </div>
 
@@ -2640,7 +2995,9 @@ function ShipmentDetailPage() {
           </div>
 
           <div className="detail-map-panel" style={{ margin: '1.25rem 0', borderRadius: '12px', overflow: 'hidden' }}>
-            <ClientLiveMap shipment={shipment} height="360px" />
+            <Suspense fallback={<div style={{ height: '440px', background: '#0a182d', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8' }}>Loading map...</div>}>
+              <ClientLiveMap shipment={shipment} height="440px" />
+            </Suspense>
           </div>
 
           <ul className="timeline">
@@ -2759,10 +3116,10 @@ function CreateShipmentPage() {
     return (
       <section className="dashboard-page">
         <div className="card" style={{ padding: '2.5rem', textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
-          <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>🎉</div>
+          <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}></div>
           <h2>Shipment Created Successfully!</h2>
           <p style={{ color: '#94a3b8' }}>Your new consignment has been registered with the carrier dispatch engine.</p>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, fontFamily: 'monospace', color: '#00d2ff', margin: '1rem 0' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 500, fontFamily: 'monospace', color: '#00d2ff', margin: '1rem 0' }}>
             {createdWaybill}
           </div>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginTop: '1.5rem' }}>
@@ -2772,6 +3129,31 @@ function CreateShipmentPage() {
             <Link to={`/track?waybill=${encodeURIComponent(createdWaybill)}`} className="button button-secondary">
               Track Publicly ↗
             </Link>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', maxWidth: '420px', margin: '1.25rem auto 0' }}>
+            <a
+              href={`https://wa.me/16402231869?text=${encodeURIComponent(
+                `Hello Global Prime Logistics Support, I just created consignment ${createdWaybill}. Please confirm dispatch status.`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="button"
+              style={{ background: '#16a34a', color: '#ffffff', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+            >
+              💬 WhatsApp Support: +1 (640) 223-1869
+            </a>
+            <a
+              href={`mailto:info@globallprimelogistics.com?subject=${encodeURIComponent(
+                `Shipment Dispatch Confirmation - ${createdWaybill}`
+              )}&body=${encodeURIComponent(
+                `Consignment ${createdWaybill} has been booked.\nTrack live at: ${window.location.origin}/track?waybill=${encodeURIComponent(createdWaybill)}\n\nOperations Desk: info@globallprimelogistics.com`
+              )}`}
+              className="button button-secondary"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+            >
+              ✉️ Email Confirmation Manifest
+            </a>
           </div>
         </div>
       </section>
@@ -2882,7 +3264,7 @@ function CreateShipmentPage() {
               }
             }}
           >
-            {step === steps.length - 1 ? '⚡ Confirm & Book Consignment' : 'Continue'}
+            {step === steps.length - 1 ? 'Confirm & Book Consignment' : 'Continue'}
           </button>
         </div>
       </div>

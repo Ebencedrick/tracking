@@ -95,7 +95,40 @@ export interface Shipment {
   cargoType?: string
   bookingDate?: string
   estimatedDistanceKm?: number
+  routePolyline?: [number, number][]
+  returnRoutePolyline?: [number, number][]
 }
+
+export type TrackingShipment = Pick<
+  Shipment,
+  | 'id'
+  | 'waybill'
+  | 'carrier'
+  | 'carrierCode'
+  | 'mode'
+  | 'origin'
+  | 'destination'
+  | 'status'
+  | 'weightKg'
+  | 'packageCount'
+  | 'eta'
+  | 'createdAt'
+  | 'checkpoints'
+> &
+  Partial<
+    Pick<
+      Shipment,
+      | 'currentLocation'
+      | 'transportScope'
+      | 'bookingDate'
+      | 'estimatedDistanceKm'
+      | 'progressPct'
+      | 'isMovementStopped'
+      | 'vehicleId'
+      | 'serviceTier'
+      | 'cargoType'
+    >
+  >
 
 
 export interface Carrier {
@@ -200,4 +233,7 @@ export interface TariffSettings {
   securityInspectionCharge: number
   priorityExpressMultiplier: number
   freeStorageDays: number
+  resendApiKey?: string
+  brevoApiKey?: string
+  emailFrom?: string
 }

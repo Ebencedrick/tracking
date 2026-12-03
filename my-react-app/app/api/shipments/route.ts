@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { connectToDatabase } from '../../../src/lib/db'
 import { Shipment } from '../../../server/models/Shipment.js'
+import { Settings } from '../../../server/models/Settings.js'
+import { sendConsignmentCreationNotifications } from '../../../src/lib/email'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,8 +37,16 @@ export async function GET(request: Request) {
       ]
     }
 
-    const shipments = await (Shipment as any).find(filter).sort({ createdAt: -1 }).lean()
-    return NextResponse.json(shipments)
+    const shipments = await (Shipment as any)
+      .find(filter)
+      .select('-packageImageUrl')
+      .sort({ createdAt: -1 })
+      .lean()
+    return NextResponse.json(shipments, {
+      headers: {
+        'Cache-Control': 'private, no-store',
+      },
+    })
   } catch (err: any) {
     console.error('[API /api/shipments GET Error]:', err)
     return NextResponse.json(
@@ -79,6 +89,19 @@ export async function POST(request: Request) {
       { $set: data },
       { upsert: true, new: true, runValidators: false }
     ).lean()
+
+    // Automate email notifications to sender and receiver
+    try {
+      const dbSettings = await (Settings as any).findOne({ key: 'global_config' }).lean().catch(() => null)
+      const emailResult = await sendConsignmentCreationNotifications(created, {
+        resendApiKey: dbSettings?.resendApiKey,
+        brevoApiKey: dbSettings?.brevoApiKey,
+        emailFrom: dbSettings?.emailFrom,
+      })
+      ;(created as any).emailNotificationStatus = emailResult
+    } catch (emailErr: any) {
+      console.warn('[API /api/shipments POST] Automated notification warning:', emailErr?.message || emailErr)
+    }
 
     return NextResponse.json(created, { status: 201 })
   } catch (err: any) {

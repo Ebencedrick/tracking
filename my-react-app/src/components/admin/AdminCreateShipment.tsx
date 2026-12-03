@@ -13,7 +13,8 @@ import {
   MAP_TILE_PROVIDERS,
   type MapTileKey,
 } from '../../utils/mapApis'
-
+import { apiService } from '../../services/api'
+import { buildConsigneeMailto, buildShipperMailto, buildWhatsAppShareUrl } from '../../lib/email'
 
 export function AdminCreateShipment() {
   const navigate = useNavigate()
@@ -35,10 +36,14 @@ export function AdminCreateShipment() {
   const [isCopiedTracking, setIsCopiedTracking] = useState(false)
   const [shareReceiptStatus, setShareReceiptStatus] = useState('')
   const [printModalWaybill, setPrintModalWaybill] = useState<string | null>(null)
+  const [apiKeyInput, setApiKeyInput] = useState('')
+  const [isSavingKey, setIsSavingKey] = useState(false)
+  const [apiKeyFeedback, setApiKeyFeedback] = useState('')
+  const [showKeySetup, setShowKeySetup] = useState(false)
 
   // Sender Details
-  const [senderName, setSenderName] = useState(existingShipment?.senderName || 'Apex International Logistics')
-  const [senderEmail, setSenderEmail] = useState(existingShipment?.senderEmail || 'dispatch@apexlogistics.com')
+  const [senderName, setSenderName] = useState(existingShipment?.senderName || 'Global Prime Logistics Hub')
+  const [senderEmail, setSenderEmail] = useState(existingShipment?.senderEmail || 'info@globallprimelogistics.com')
   const [senderPhone, setSenderPhone] = useState(existingShipment?.senderPhone || '+1 (555) 234-8901')
 
   // Receiver Details
@@ -122,6 +127,25 @@ export function AdminCreateShipment() {
     existingShipment?.packageImageUrl ||
       'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80'
   )
+  const loadedImageForWaybill = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!editWaybill || existingShipment?.packageImageUrl || loadedImageForWaybill.current === editWaybill) return
+
+    let isCancelled = false
+    apiService.getShipment(editWaybill).then((shipment) => {
+      loadedImageForWaybill.current = editWaybill
+      if (!isCancelled && shipment.packageImageUrl) {
+        setImagePreview(shipment.packageImageUrl)
+      }
+    }).catch((error: unknown) => {
+      console.error(`Failed to load the image for shipment ${editWaybill}:`, error)
+    })
+
+    return () => {
+      isCancelled = true
+    }
+  }, [editWaybill, existingShipment?.packageImageUrl])
 
   // Carrier, Scope, and Status
   const [carrierName, setCarrierName] = useState(existingShipment?.carrier || carriers[0]?.name || 'DHL Express')
@@ -167,8 +191,8 @@ export function AdminCreateShipment() {
   // Sync state if existingShipment loads or changes
   useEffect(() => {
     if (existingShipment) {
-      setSenderName(existingShipment.senderName || 'Apex International Logistics')
-      setSenderEmail(existingShipment.senderEmail || 'dispatch@apexlogistics.com')
+      setSenderName(existingShipment.senderName || 'Global Prime Logistics Hub')
+      setSenderEmail(existingShipment.senderEmail || 'info@globallprimelogistics.com')
       setSenderPhone(existingShipment.senderPhone || '+1 (555) 234-8901')
       setReceiverName(existingShipment.receiverName || existingShipment.clientName || 'Source Cards TCG')
       setReceiverEmail(existingShipment.receiverEmail || existingShipment.clientEmail || 'info@sourcecardstcg.com')
@@ -572,6 +596,18 @@ export function AdminCreateShipment() {
 
       // Pop up the confirmation modal with tracking number!
       setCreatedShipmentModal(newShipment)
+
+      // Fetch live backend API response to attach real email delivery report
+      apiService
+        .createShipment(newShipment)
+        .then((apiCreated: any) => {
+          if (apiCreated && apiCreated.emailNotificationStatus) {
+            setCreatedShipmentModal((prev) => (prev ? { ...prev, ...apiCreated, emailNotificationStatus: apiCreated.emailNotificationStatus } : apiCreated))
+          }
+        })
+        .catch((err) => {
+          console.warn('[AdminCreateShipment API Sync Error]:', err)
+        })
     }
   }
 
@@ -637,7 +673,7 @@ export function AdminCreateShipment() {
                   className="cmd-input"
                   value={senderEmail}
                   onChange={(e) => setSenderEmail(e.target.value)}
-                  placeholder="e.g. dispatch@apexlogistics.com"
+                  placeholder="e.g. info@globallprimelogistics.com"
                   required
                 />
               </div>
@@ -708,7 +744,7 @@ export function AdminCreateShipment() {
           </div>
 
           <div className="create-shipment-corridor-presets">
-            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 400, color: '#64748b' }}>
               Quick Presets:
             </span>
             <button
@@ -772,7 +808,7 @@ export function AdminCreateShipment() {
                 border: '1px solid rgba(2, 132, 199, 0.3)',
                 color: '#0284c7',
                 fontSize: '0.85rem',
-                fontWeight: 600,
+                fontWeight: 400,
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.5rem',
@@ -794,7 +830,7 @@ export function AdminCreateShipment() {
                   disabled={isGeocodingOrigin}
                   style={{
                     fontSize: '0.72rem',
-                    fontWeight: 700,
+                    fontWeight: 400,
                     padding: '3px 8px',
                     borderRadius: '6px',
                     background: '#0284c7',
@@ -860,7 +896,7 @@ export function AdminCreateShipment() {
                   disabled={isGeocodingDest}
                   style={{
                     fontSize: '0.72rem',
-                    fontWeight: 700,
+                    fontWeight: 400,
                     padding: '3px 8px',
                     borderRadius: '6px',
                     background: '#0284c7',
@@ -921,10 +957,10 @@ export function AdminCreateShipment() {
           <div className="create-shipment-map-wrapper">
             <div className="create-shipment-map-header" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <span style={{ fontSize: '1.2rem' }}>🗺️</span>
+                
                 <strong>Live Corridor Trajectory Mapping</strong>
-                <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', fontWeight: 700 }}>
-                  ⚡ Live API Active
+                <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', fontWeight: 400 }}>
+                  Live API Active
                 </span>
               </div>
 
@@ -939,7 +975,7 @@ export function AdminCreateShipment() {
                       style={{
                         padding: '3px 8px',
                         fontSize: '0.7rem',
-                        fontWeight: 700,
+                        fontWeight: 400,
                         border: 'none',
                         borderRadius: '4px',
                         cursor: 'pointer',
@@ -948,13 +984,13 @@ export function AdminCreateShipment() {
                         boxShadow: activeTileKey === k ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                       }}
                     >
-                      {k === 'voyager' ? '🗺️ Street' : k === 'satellite' ? '🛰️ Satellite' : '🌙 Radar'}
+                      {k === 'voyager' ? 'Street' : k === 'satellite' ? 'Satellite' : 'Tactical'}
                     </button>
                   ))}
                 </div>
 
                 <div className="create-shipment-distance-pill">
-                  <span>📍 Distance:</span>
+                  <span>Distance:</span>
                   <strong style={{ color: '#0284c7' }}>
                     {customDistance.toLocaleString()} km ({Math.round(customDistance * 0.621371).toLocaleString()} miles)
                   </strong>
@@ -1042,9 +1078,9 @@ export function AdminCreateShipment() {
                 value={transportScope}
                 onChange={(e) => setTransportScope(e.target.value as 'Domestic' | 'Regional' | 'International')}
               >
-                <option value="International">🌍 International / Transcontinental</option>
-                <option value="Regional">🌐 Regional Freight Linehaul</option>
-                <option value="Domestic">🏠 Domestic Overland Service</option>
+                <option value="International">International / Transcontinental</option>
+                <option value="Regional">Regional Freight Linehaul</option>
+                <option value="Domestic">Domestic Overland Service</option>
               </select>
             </div>
 
@@ -1055,9 +1091,9 @@ export function AdminCreateShipment() {
                 value={shippingMode}
                 onChange={(e) => setShippingMode(e.target.value as ShippingMode)}
               >
-                <option value="air">✈️ Priority Air Linehaul</option>
-                <option value="sea">🚢 Ocean Container FCL/LCL</option>
-                <option value="land">🚚 Overland Express Freight</option>
+                <option value="air">Priority Air Linehaul</option>
+                <option value="sea">Ocean Container FCL/LCL</option>
+                <option value="land">Overland Express Freight</option>
               </select>
             </div>
 
@@ -1070,9 +1106,9 @@ export function AdminCreateShipment() {
               >
                 <option value="pending">⏳ Pending Approval (Requires Admin Approval)</option>
                 <option value="in_transit">▶️ In Transit (Active GPS Telemetry)</option>
-                <option value="customs">🛂 Customs Clearance Hold</option>
-                <option value="delivered">✅ Delivered Receipt</option>
-                <option value="exception">⚠️ Transit Advisory / Exception</option>
+                <option value="customs">Customs Clearance Hold</option>
+                <option value="delivered">Delivered Receipt</option>
+                <option value="exception">Transit Advisory / Exception</option>
               </select>
             </div>
           </div>
@@ -1184,13 +1220,13 @@ export function AdminCreateShipment() {
                     border: 'none',
                     color: '#0284c7',
                     fontSize: '0.72rem',
-                    fontWeight: 700,
+                    fontWeight: 400,
                     cursor: 'pointer',
                     padding: '0 0 2px 0',
                     textDecoration: 'underline',
                   }}
                 >
-                  ⚡ Auto-Calculate
+                  Auto-Calculate
                 </button>
               </div>
               <input
@@ -1201,8 +1237,8 @@ export function AdminCreateShipment() {
                 placeholder="e.g. Sep 29, 04:28 PM"
                 required
               />
-              <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 600, display: 'block', marginTop: '2px' }}>
-                ✨ {autoCalculatedEta.humanSummary} → {autoCalculatedEta.etaString}
+              <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 400, display: 'block', marginTop: '2px' }}>
+                {autoCalculatedEta.humanSummary} → {autoCalculatedEta.etaString}
               </span>
             </div>
           </div>
@@ -1243,7 +1279,7 @@ export function AdminCreateShipment() {
         {/* Section 6: Consignment Manifest Summary */}
         <div className="create-shipment-summary-card">
           <div className="create-shipment-summary-left">
-            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 400, color: '#64748b' }}>
               CONSIGNMENT DISPATCH MANIFEST
             </span>
             <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#0284c7' }}>
@@ -1259,7 +1295,7 @@ export function AdminCreateShipment() {
               Cancel
             </Link>
             <button type="submit" className="cmd-btn cmd-btn-red" style={{ padding: '0.85rem 1.85rem' }}>
-              {isEditMode ? '💾 Update Freight Shipment' : '+ Create Freight Shipment'}
+              {isEditMode ? 'Update Freight Shipment' : '+ Create Freight Shipment'}
             </button>
           </div>
         </div>
@@ -1327,14 +1363,14 @@ export function AdminCreateShipment() {
                     fontSize: '0.72rem',
                     textTransform: 'uppercase',
                     letterSpacing: '0.06em',
-                    fontWeight: 800,
+                    fontWeight: 400,
                     opacity: 0.9,
                     display: 'block',
                   }}
                 >
                   Manifest Dispatched & Logged
                 </span>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '2px 0 0 0', color: '#ffffff' }}>
+                <h2 style={{ fontSize: '1.25rem', fontWeight: 400, margin: '2px 0 0 0', color: '#ffffff' }}>
                   Shipment Created Successfully!
                 </h2>
               </div>
@@ -1356,7 +1392,7 @@ export function AdminCreateShipment() {
                 }}
                 aria-label="Close modal"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -1373,7 +1409,7 @@ export function AdminCreateShipment() {
                   marginBottom: '1rem',
                 }}
               >
-                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <div style={{ fontSize: '0.72rem', fontWeight: 400, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Waybill Identification Number
                 </div>
                 <div
@@ -1404,7 +1440,7 @@ export function AdminCreateShipment() {
                       borderRadius: '7px',
                       padding: '0.45rem 1rem',
                       fontSize: '0.8rem',
-                      fontWeight: 700,
+                      fontWeight: 400,
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1412,7 +1448,7 @@ export function AdminCreateShipment() {
                       transition: 'all 0.2s',
                     }}
                   >
-                    {isCopiedTracking ? '✓ Copied ID' : '📋 Copy Tracking Code'}
+                    {isCopiedTracking ? '✓ Copied ID' : 'Copy Tracking Code'}
                   </button>
 
                   <button
@@ -1430,19 +1466,19 @@ export function AdminCreateShipment() {
                       borderRadius: '7px',
                       padding: '0.45rem 1rem',
                       fontSize: '0.8rem',
-                      fontWeight: 700,
+                      fontWeight: 400,
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.4rem',
                     }}
                   >
-                    🔗 Copy Link
+                    Copy Link
                   </button>
                 </div>
 
                 {shareReceiptStatus && (
-                  <div style={{ marginTop: '6px', fontSize: '0.78rem', color: '#10b981', fontWeight: 700 }}>
+                  <div style={{ marginTop: '6px', fontSize: '0.78rem', color: '#10b981', fontWeight: 400 }}>
                     ✓ {shareReceiptStatus}
                   </div>
                 )}
@@ -1462,34 +1498,34 @@ export function AdminCreateShipment() {
                 }}
               >
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 700 }}>
+                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 400 }}>
                     ORIGIN (START)
                   </span>
                   <strong style={{ color: '#0f172a', display: 'block', marginTop: '1px' }}>
-                    🟢 {createdShipmentModal.origin.name}
+                    {createdShipmentModal.origin.name}
                   </strong>
                 </div>
 
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 700 }}>
+                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 400 }}>
                     DESTINATION (END)
                   </span>
                   <strong style={{ color: '#0f172a', display: 'block', marginTop: '1px' }}>
-                    🔴 {createdShipmentModal.destination.name}
+                    {createdShipmentModal.destination.name}
                   </strong>
                 </div>
 
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 700 }}>
+                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 400 }}>
                     CARRIER & MODALITY
                   </span>
                   <strong style={{ color: '#0f172a', display: 'block', marginTop: '1px' }}>
-                    {createdShipmentModal.carrier} • {createdShipmentModal.mode === 'land' ? '🚚 LAND' : createdShipmentModal.mode === 'sea' ? '🚢 SEA' : '✈️ AIR'}
+                    {createdShipmentModal.carrier} • {createdShipmentModal.mode === 'land' ? 'LAND' : createdShipmentModal.mode === 'sea' ? 'SEA' : 'AIR'}
                   </strong>
                 </div>
 
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 700 }}>
+                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 400 }}>
                     CONSIGNEE / RECIPIENT
                   </span>
                   <strong style={{ color: '#0f172a', display: 'block', marginTop: '1px' }}>
@@ -1498,7 +1534,7 @@ export function AdminCreateShipment() {
                 </div>
 
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 700 }}>
+                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 400 }}>
                     CARGO / WEIGHT
                   </span>
                   <strong style={{ color: '#0f172a', display: 'block', marginTop: '1px' }}>
@@ -1507,7 +1543,7 @@ export function AdminCreateShipment() {
                 </div>
 
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 700 }}>
+                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 400 }}>
                     INITIAL STATUS
                   </span>
                   <strong style={{ color: createdShipmentModal.status === 'in_transit' ? '#0284c7' : '#d97706', display: 'block', marginTop: '1px' }}>
@@ -1516,69 +1552,215 @@ export function AdminCreateShipment() {
                 </div>
               </div>
 
-              {/* Share Receipt Suite */}
-              <div
-                style={{
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '10px',
-                  padding: '0.85rem 1rem',
-                  marginBottom: '1.25rem',
-                }}
-              >
-                <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', marginBottom: '8px' }}>
-                  📤 Share Digital Receipt & Tracking Link
-                </span>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                  {/* WhatsApp Share */}
-                  <a
-                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                      `📦 *Freight Consignment Receipt*\nWaybill: ${createdShipmentModal.waybill}\nOrigin: ${createdShipmentModal.origin.name}\nDestination: ${createdShipmentModal.destination.name}\nCarrier: ${createdShipmentModal.carrier} (${createdShipmentModal.mode.toUpperCase()})\nConsignee: ${createdShipmentModal.receiverName || createdShipmentModal.clientName}\n\nTrack Live Consignment:\n${window.location.origin}/track?waybill=${encodeURIComponent(createdShipmentModal.waybill)}`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      padding: '0.55rem',
-                      background: '#25D366',
-                      color: '#ffffff',
-                      borderRadius: '8px',
-                      textDecoration: 'none',
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <span>💬</span> WhatsApp Receipt
-                  </a>
+              {/* Automated Email Notification Status & Real-Time Dispatch */}
+              {(() => {
+                const emailStatus = (createdShipmentModal as any).emailNotificationStatus
+                const hasAutomatedSent = emailStatus && emailStatus.success && emailStatus.dispatchedTo && emailStatus.dispatchedTo.length > 0
 
-                  {/* Email Share */}
-                  <a
-                    href={`mailto:${encodeURIComponent(createdShipmentModal.receiverEmail || '')}?subject=${encodeURIComponent(
-                      `Freight Consignment Waybill & Tracking Receipt - ${createdShipmentModal.waybill}`
-                    )}&body=${encodeURIComponent(
-                      `Dear ${createdShipmentModal.receiverName || 'Client'},\n\nYour freight shipment has been registered with ${createdShipmentModal.carrier}.\n\nWaybill Tracking Number: ${createdShipmentModal.waybill}\nOrigin: ${createdShipmentModal.origin.name}\nDestination: ${createdShipmentModal.destination.name}\nModality: ${createdShipmentModal.mode.toUpperCase()} FREIGHT\nWeight: ${createdShipmentModal.weightKg} kg\n\nYou can track the consignment live at:\n${window.location.origin}/track?waybill=${encodeURIComponent(createdShipmentModal.waybill)}\n\nThank you for choosing Northstar Logistics Network.`
-                    )}`}
+                if (hasAutomatedSent) {
+                  return (
+                    <div
+                      style={{
+                        background: '#ecfdf5',
+                        border: '1.5px solid #a7f3d0',
+                        borderRadius: '10px',
+                        padding: '0.85rem 1rem',
+                        marginBottom: '1rem',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '10px',
+                      }}
+                    >
+                      <div style={{ marginTop: '2px', color: '#059669', fontSize: '1.1rem' }}>✓</div>
+                      <div style={{ flex: 1 }}>
+                        <strong style={{ display: 'block', fontSize: '0.82rem', color: '#065f46', marginBottom: '2px' }}>
+                          Automated Email Notifications Sent ({emailStatus.provider?.toUpperCase()})
+                        </strong>
+                        <p style={{ margin: 0, fontSize: '0.74rem', color: '#047857', lineHeight: 1.45 }}>
+                          Waybill and live tracking credentials successfully delivered to{' '}
+                          <strong>{emailStatus.dispatchedTo.join(' and ')}</strong> from{' '}
+                          <strong>info@globallprimelogistics.com</strong>.
+                        </p>
+                      </div>
+                    </div>
+                  )
+                }
+
+                return (
+                  <div
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      padding: '0.55rem',
-                      background: '#0284c7',
-                      color: '#ffffff',
-                      borderRadius: '8px',
-                      textDecoration: 'none',
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
+                      background: '#f0f9ff',
+                      border: '1.5px solid #bae6fd',
+                      borderRadius: '10px',
+                      padding: '0.85rem 1rem',
+                      marginBottom: '1rem',
                     }}
                   >
-                    <span>✉️</span> Email Receipt
-                  </a>
-                </div>
-              </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                      <span style={{ fontSize: '1.1rem' }}>⚡</span>
+                      <strong style={{ fontSize: '0.84rem', color: '#0369a1' }}>
+                        1-Click Client Notification Delivery
+                      </strong>
+                    </div>
+                    <p style={{ margin: '0 0 10px 0', fontSize: '0.74rem', color: '#0284c7', lineHeight: 1.45 }}>
+                      Send the official waybill tracking itinerary to the Consignee & Shipper now with one click:
+                    </p>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {/* Consignee 1-Click Email */}
+                      <a
+                        href={buildConsigneeMailto(createdShipmentModal as any)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '0.65rem 0.9rem',
+                          background: '#0284c7',
+                          color: '#ffffff',
+                          borderRadius: '8px',
+                          textDecoration: 'none',
+                          fontSize: '0.78rem',
+                          fontWeight: 600,
+                          boxShadow: '0 2px 6px rgba(2, 132, 199, 0.25)',
+                        }}
+                      >
+                        <span>✉️ Send Consignee Notification ({createdShipmentModal.receiverEmail || 'Consignee'})</span>
+                        <span style={{ fontSize: '0.7rem', opacity: 0.85 }}>Open Mail App ↗</span>
+                      </a>
+
+                      {/* Shipper 1-Click Email */}
+                      <a
+                        href={buildShipperMailto(createdShipmentModal as any)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '0.65rem 0.9rem',
+                          background: '#0f172a',
+                          color: '#ffffff',
+                          borderRadius: '8px',
+                          textDecoration: 'none',
+                          fontSize: '0.78rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        <span>✉️ Send Shipper Dispatch Notice ({createdShipmentModal.senderEmail || 'Shipper'})</span>
+                        <span style={{ fontSize: '0.7rem', opacity: 0.85 }}>Open Mail App ↗</span>
+                      </a>
+
+                      {/* WhatsApp 1-Click */}
+                      <a
+                        href={buildWhatsAppShareUrl(createdShipmentModal as any)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '0.65rem 0.9rem',
+                          background: '#16a34a',
+                          color: '#ffffff',
+                          borderRadius: '8px',
+                          textDecoration: 'none',
+                          fontSize: '0.78rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        <span>💬 Share via WhatsApp (+1 (640) 223-1869)</span>
+                        <span style={{ fontSize: '0.7rem', opacity: 0.85 }}>Direct Chat ↗</span>
+                      </a>
+                    </div>
+
+                    {/* Inline Background Email Setup */}
+                    <div style={{ marginTop: '10px', borderTop: '1px solid #e0f2fe', paddingTop: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => setShowKeySetup(!showKeySetup)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: '#0369a1',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          padding: 0,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                        }}
+                      >
+                        ⚙️ {showKeySetup ? 'Hide' : 'Configure'} Silent Background Email (Resend API Key)
+                      </button>
+
+                      {showKeySetup && (
+                        <div style={{ marginTop: '8px', background: '#ffffff', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+                          <span style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginBottom: '6px' }}>
+                            Paste a free Resend API key (from resend.com) to automatically deliver emails in the background:
+                          </span>
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            <input
+                              type="password"
+                              placeholder="re_123456789..."
+                              value={apiKeyInput}
+                              onChange={(e) => setApiKeyInput(e.target.value)}
+                              style={{
+                                flex: 1,
+                                padding: '6px 10px',
+                                fontSize: '0.75rem',
+                                border: '1px solid #cbd5e1',
+                                borderRadius: '6px',
+                              }}
+                            />
+                            <button
+                              type="button"
+                              disabled={isSavingKey || !apiKeyInput.trim()}
+                              onClick={async () => {
+                                setIsSavingKey(true)
+                                setApiKeyFeedback('')
+                                try {
+                                  await apiService.updateSettings({ resendApiKey: apiKeyInput.trim() })
+                                  const res = await apiService.sendShipmentEmail({ waybill: createdShipmentModal.waybill })
+                                  if (res.success) {
+                                    setApiKeyFeedback(`Success! Sent to ${res.result.dispatchedTo.join(', ')}`)
+                                    setCreatedShipmentModal((prev: any) => ({
+                                      ...prev,
+                                      emailNotificationStatus: res.result,
+                                    }))
+                                  } else {
+                                    setApiKeyFeedback(`Notice: ${res.result?.details || 'API saved'}`)
+                                  }
+                                } catch (err: any) {
+                                  setApiKeyFeedback(`Error: ${err?.message || 'Could not verify key'}`)
+                                } finally {
+                                  setIsSavingKey(false)
+                                }
+                              }}
+                              style={{
+                                padding: '6px 12px',
+                                background: '#0284c7',
+                                color: '#ffffff',
+                                border: 'none',
+                                borderRadius: '6px',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {isSavingKey ? 'Saving...' : 'Save & Send'}
+                            </button>
+                          </div>
+                          {apiKeyFeedback && (
+                            <span style={{ display: 'block', fontSize: '0.72rem', color: apiKeyFeedback.startsWith('Success') ? '#059669' : '#dc2626', marginTop: '6px' }}>
+                              {apiKeyFeedback}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              })()}
+
 
               {/* Action Buttons */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
@@ -1593,7 +1775,7 @@ export function AdminCreateShipment() {
                     color: '#ffffff',
                     borderRadius: '9px',
                     border: 'none',
-                    fontWeight: 700,
+                    fontWeight: 400,
                     fontSize: '0.84rem',
                     cursor: 'pointer',
                     display: 'flex',
@@ -1602,7 +1784,7 @@ export function AdminCreateShipment() {
                     gap: '0.4rem',
                   }}
                 >
-                  <span>🌐</span> Track Consignment Live
+                  Track Consignment Live
                 </button>
 
                 <button
@@ -1616,7 +1798,7 @@ export function AdminCreateShipment() {
                     color: '#0f172a',
                     borderRadius: '9px',
                     border: '1.5px solid #cbd5e1',
-                    fontWeight: 700,
+                    fontWeight: 400,
                     fontSize: '0.84rem',
                     cursor: 'pointer',
                     display: 'flex',
@@ -1625,7 +1807,7 @@ export function AdminCreateShipment() {
                     gap: '0.4rem',
                   }}
                 >
-                  <span>🖨️</span> Print Waybill / Label
+                  Print Waybill / Label
                 </button>
 
                 <button
@@ -1639,12 +1821,12 @@ export function AdminCreateShipment() {
                     color: '#475569',
                     borderRadius: '9px',
                     border: '1.5px solid #cbd5e1',
-                    fontWeight: 700,
+                    fontWeight: 400,
                     fontSize: '0.82rem',
                     cursor: 'pointer',
                   }}
                 >
-                  📋 View All Shipments
+                  View All Shipments
                 </button>
 
                 <button
@@ -1656,12 +1838,12 @@ export function AdminCreateShipment() {
                     color: '#0284c7',
                     borderRadius: '9px',
                     border: '1.5px solid #bae6fd',
-                    fontWeight: 700,
+                    fontWeight: 400,
                     fontSize: '0.82rem',
                     cursor: 'pointer',
                   }}
                 >
-                  ➕ Create Another
+                  Create Another
                 </button>
               </div>
             </div>

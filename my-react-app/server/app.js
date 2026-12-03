@@ -68,7 +68,7 @@ router.get('/shipments', async (req, res) => {
       ]
     }
 
-    const shipments = await Shipment.find(filter).sort({ createdAt: -1 })
+    const shipments = await Shipment.find(filter).select('-packageImageUrl').sort({ createdAt: -1 })
     res.json(shipments)
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch shipments', details: err.message })
@@ -84,8 +84,9 @@ router.get('/shipments/:waybill', async (req, res) => {
 
     const escapedClean = cleanWaybill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const escapedBare = bareWaybill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const trackingOnly = req.query.tracking === '1'
 
-    const shipment = await Shipment.findOne({
+    let shipmentQuery = Shipment.findOne({
       $or: [
         { waybill: { $regex: new RegExp(`^${escapedClean}$`, 'i') } },
         { waybill: { $regex: new RegExp(`^PLOT-${escapedBare}$`, 'i') } },
@@ -95,9 +96,88 @@ router.get('/shipments/:waybill', async (req, res) => {
         { id: cleanWaybill },
       ],
     })
+    if (trackingOnly) {
+      shipmentQuery = shipmentQuery.select([
+        'id',
+        'waybill',
+        'carrier',
+        'carrierCode',
+        'mode',
+        'origin',
+        'destination',
+        'currentLocation',
+        'status',
+        'weightKg',
+        'packageCount',
+        'eta',
+        'createdAt',
+        'checkpoints.id',
+        'checkpoints.title',
+        'checkpoints.location',
+        'checkpoints.timestamp',
+        'checkpoints.time',
+        'checkpoints.completed',
+        'checkpoints.current',
+        'checkpoints.lat',
+        'checkpoints.lng',
+        'checkpoints.eventType',
+        'checkpoints.status',
+        'transportScope',
+        'cargoType',
+        'bookingDate',
+        'estimatedDistanceKm',
+        'progressPct',
+        'isMovementStopped',
+        'vehicleId',
+        'serviceTier',
+      ].join(' '))
+    }
+    const shipment = await shipmentQuery
 
     if (!shipment) {
       return res.status(404).json({ error: 'Shipment not found' })
+    }
+
+    if (trackingOnly) {
+      const data = shipment.toObject()
+      const toLocation = ({ name, code, lat, lng } = {}) => ({ name, code, lat, lng })
+      res.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120')
+      return res.json({
+        id: data.id || data._id.toString(),
+        waybill: data.waybill,
+        carrier: data.carrier,
+        carrierCode: data.carrierCode,
+        mode: data.mode,
+        origin: toLocation(data.origin),
+        destination: toLocation(data.destination),
+        currentLocation: toLocation(data.currentLocation),
+        status: data.status,
+        weightKg: data.weightKg,
+        packageCount: data.packageCount,
+        eta: data.eta,
+        createdAt: data.createdAt,
+        checkpoints: (data.checkpoints || []).map((checkpoint) => ({
+          id: checkpoint.id,
+          title: checkpoint.title,
+          location: checkpoint.location,
+          timestamp: checkpoint.timestamp,
+          time: checkpoint.time,
+          completed: checkpoint.completed,
+          current: checkpoint.current,
+          lat: checkpoint.lat,
+          lng: checkpoint.lng,
+          eventType: checkpoint.eventType,
+          status: checkpoint.status,
+        })),
+        transportScope: data.transportScope,
+        cargoType: data.cargoType,
+        bookingDate: data.bookingDate,
+        estimatedDistanceKm: data.estimatedDistanceKm,
+        progressPct: data.progressPct,
+        isMovementStopped: data.isMovementStopped,
+        vehicleId: data.vehicleId,
+        serviceTier: data.serviceTier,
+      })
     }
 
     res.json(shipment)

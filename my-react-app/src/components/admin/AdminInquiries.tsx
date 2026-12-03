@@ -31,8 +31,17 @@ export function AdminInquiries() {
 
   useEffect(() => {
     fetchInquiries()
-    const interval = setInterval(fetchInquiries, 5000)
-    return () => clearInterval(interval)
+    const handleVisibility = () => {
+      if (!document.hidden) fetchInquiries()
+    }
+    const interval = setInterval(() => {
+      if (!document.hidden) fetchInquiries()
+    }, 60000)
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
   }, [])
 
   const selectedInquiry = inquiries.find((i) => i.id === selectedInquiryId) || inquiries[0]
@@ -81,7 +90,7 @@ export function AdminInquiries() {
         replyMessage: reply,
         repliedAt: timestamp,
       })
-      showToast(`✓ Official response transmitted to ${selectedInquiry.senderEmail} and saved in MongoDB!`)
+      showToast(`Official response transmitted to ${selectedInquiry.senderEmail} from info@globallprimelogistics.com and saved in MongoDB!`)
     } catch {
       showToast(`Response logged locally for ${selectedInquiry.senderEmail}`)
     }
@@ -113,7 +122,7 @@ export function AdminInquiries() {
       {/* Toast */}
       {toastMsg && (
         <div className="shipment-toast">
-          ✓ {toastMsg}
+          {toastMsg}
         </div>
       )}
 
@@ -140,7 +149,7 @@ export function AdminInquiries() {
             <span className="cmd-stat-subtext">MongoDB Atlas Active</span>
           </div>
           <div className="cmd-stat-icon-box gray">
-            📨
+            
           </div>
         </div>
 
@@ -153,7 +162,7 @@ export function AdminInquiries() {
             <span className="cmd-stat-subtext">Requires Agent Attention</span>
           </div>
           <div className="cmd-stat-icon-box red">
-            🔔
+            
           </div>
         </div>
 
@@ -179,7 +188,7 @@ export function AdminInquiries() {
             <span className="cmd-stat-subtext">Target &lt; 30 mins</span>
           </div>
           <div className="cmd-stat-icon-box green">
-            ⚡
+            
           </div>
         </div>
       </div>
@@ -345,7 +354,7 @@ export function AdminInquiries() {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    <span style={{ fontSize: '1.1rem' }}>📦</span>
+                    
                     <span style={{ fontSize: '0.82rem', color: '#475569' }}>
                       Linked Consignment Waybill: <strong style={{ color: '#0f172a', fontFamily: 'monospace' }}>{selectedInquiry.waybillRef}</strong>
                     </span>
@@ -356,7 +365,7 @@ export function AdminInquiries() {
                     className="cmd-action-track"
                     style={{ fontSize: '0.8rem', padding: '0.35rem 0.85rem' }}
                   >
-                    Track Vector ➔
+                    Track Vector →
                   </Link>
                 </div>
               )}
@@ -389,7 +398,7 @@ export function AdminInquiries() {
                     className="create-shipment-preset-chip"
                     onClick={() =>
                       applyCannedTemplate(
-                        'Thank you for contacting Package Pilot Dispatch. We have verified the telemetry and customs status for your consignment. Pre-clearance is complete and scheduled delivery remains on track.'
+                        'Thank you for contacting Global Prime Logistics Dispatch. We have verified the telemetry and customs status for your consignment. Pre-clearance is complete and scheduled delivery remains on track. For further updates, contact info@globallprimelogistics.com.'
                       )
                     }
                   >
@@ -437,7 +446,7 @@ export function AdminInquiries() {
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
                   <button type="submit" className="cmd-btn cmd-btn-navy">
-                    ✉ Transmit Response
+                    Transmit Response
                   </button>
                 </div>
               </form>
