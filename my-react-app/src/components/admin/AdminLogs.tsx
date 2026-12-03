@@ -97,7 +97,7 @@ export function AdminLogs() {
             <tbody>
               {filteredLogs.map((log) => (
                 <tr key={log.id}>
-                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.75rem', color: '#94a3b8' }}>
+                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.75rem', color: '#64748b' }}>
                     {new Date(log.timestamp).toLocaleString()}
                   </td>
 
@@ -108,8 +108,8 @@ export function AdminLogs() {
                         fontWeight: 800,
                         padding: '2px 6px',
                         borderRadius: '4px',
-                        background: 'rgba(255, 255, 255, 0.06)',
-                        color: '#cbd5e1',
+                        background: '#f1f5f9',
+                        color: '#334155',
                       }}
                     >
                       {log.category}
@@ -146,14 +146,14 @@ export function AdminLogs() {
                     )}
                   </td>
 
-                  <td style={{ color: '#cbd5e1', fontSize: '0.8rem' }}>{log.details}</td>
+                  <td style={{ color: '#334155', fontSize: '0.8rem' }}>{log.details}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
           {filteredLogs.length === 0 && (
-            <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
+            <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>
               <h3>No audit entries matching the search criteria.</h3>
             </div>
           )}

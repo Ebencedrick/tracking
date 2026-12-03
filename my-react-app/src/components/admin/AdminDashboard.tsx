@@ -650,18 +650,9 @@ export function AdminDashboard() {
         </div>
 
         {/* Map + Sidebar Layout */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.8fr) minmax(280px, 1fr)', gap: '1.25rem', padding: '1.25rem' }}>
+        <div className="cmd-radar-layout">
           {/* Leaflet Map Canvas */}
-          <div
-            style={{
-              position: 'relative',
-              height: '460px',
-              borderRadius: '12px',
-              overflow: 'hidden',
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.06)',
-            }}
-          >
+          <div className="cmd-radar-map">
             <div ref={mapContainerRef} style={{ width: '100%', height: '100%' }} />
 
             {/* Radar Telemetry Watermark */}
@@ -699,16 +690,7 @@ export function AdminDashboard() {
           </div>
 
           {/* Clickable Active Fleet Asset Roster */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.65rem',
-              maxHeight: '460px',
-              overflowY: 'auto',
-              paddingRight: '4px',
-            }}
-          >
+          <div className="cmd-fleet-roster">
             <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#94a3b8', letterSpacing: '0.5px' }}>
               CLICKABLE ACTIVE FLEETS ({mapShipments.length})
             </span>
@@ -717,9 +699,11 @@ export function AdminDashboard() {
               const isSelected = s.waybill === selectedAssetWaybill
               const metrics = getShipmentProgressMetrics(s)
               return (
-                <div
+                <button
+                  type="button"
                   key={s.waybill}
                   onClick={() => handleOpenFleetModal(s)}
+                  className="cmd-fleet-card"
                   style={{
                     background: isSelected ? 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)' : '#f8fafc',
                     border: `1.5px solid ${isSelected ? '#0284c7' : '#e2e8f0'}`,
@@ -793,7 +777,7 @@ export function AdminDashboard() {
                     <span>Driver: <strong>{s.assignedDriver || 'Linehaul Operator'}</strong></span>
                     <span style={{ color: s.isMovementStopped ? '#ef4444' : '#10b981', fontWeight: 700 }}>{metrics.speedDisplay}</span>
                   </div>
-                </div>
+                </button>
               )
             })}
           </div>

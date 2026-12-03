@@ -37,7 +37,7 @@ export function AdminTelemetry() {
           <div className="admin-card-header">
             <div>
               <h3>Live Telemetry Packet Stream (4s Polling Engine)</h3>
-              <p style={{ margin: 0, fontSize: '0.78rem', color: '#94a3b8' }}>
+              <p style={{ margin: 0, fontSize: '0.78rem', color: '#64748b' }}>
                 Streaming raw GPS vectors and transit velocities for {inTransitShipments.length} in-transit aircraft & vessels.
               </p>
             </div>
@@ -85,7 +85,7 @@ export function AdminTelemetry() {
                 style={{
                   padding: '0.85rem 1rem',
                   borderRadius: '8px',
-                  background: 'rgba(255, 255, 255, 0.02)',
+                  background: '#f8fafc',
                   border: '1px solid var(--admin-border)',
                 }}
               >
@@ -96,7 +96,7 @@ export function AdminTelemetry() {
                   </span>
                 </div>
 
-                <div style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
+                <div style={{ fontSize: '0.78rem', color: '#334155' }}>
                   {s.carrier} • {s.vehicleId || 'Scheduled Linehaul'}
                 </div>
 
@@ -120,7 +120,7 @@ export function AdminTelemetry() {
                   </div>
                 </div>
 
-                <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '6px' }}>
+                <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '6px' }}>
                   Current Vector: {s.currentLocation.name}
                 </div>
               </div>
@@ -143,7 +143,7 @@ export function AdminTelemetry() {
               style={{
                 padding: '1rem',
                 borderRadius: '8px',
-                background: 'rgba(255, 255, 255, 0.02)',
+                background: '#f8fafc',
                 border: '1px solid var(--admin-border)',
               }}
             >
@@ -172,11 +172,11 @@ export function AdminTelemetry() {
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginTop: '1rem', fontSize: '0.75rem', color: '#94a3b8' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginTop: '1rem', fontSize: '0.75rem', color: '#64748b' }}>
                 <div>Latency: <strong style={{ color: '#10b981' }}>{hub.latencyMs} ms</strong></div>
-                <div>Throughput: <strong style={{ color: '#cbd5e1' }}>{hub.activeConsignments} pkts/s</strong></div>
-                <div>Region: <strong style={{ color: '#cbd5e1' }}>{hub.region}</strong></div>
-                <div>Coordinates: <strong style={{ color: '#cbd5e1' }}>{hub.lat.toFixed(1)}°, {hub.lng.toFixed(1)}°</strong></div>
+                <div>Throughput: <strong style={{ color: '#334155' }}>{hub.activeConsignments} pkts/s</strong></div>
+                <div>Region: <strong style={{ color: '#334155' }}>{hub.region}</strong></div>
+                <div>Coordinates: <strong style={{ color: '#334155' }}>{hub.lat.toFixed(1)}°, {hub.lng.toFixed(1)}°</strong></div>
               </div>
             </div>
           ))}
